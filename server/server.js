@@ -7,17 +7,29 @@ const path = require("path");
 const connectDB = require("./config/db");
 
 const app = express();
+app.use(express.json());
 app.use(express.static(path.join(__dirname, "../client")));
 
-app.get("/api/test", async (req, res) => {
+async function callEngine(res, route, body) {
   try {
-    const r = await fetch("http://127.0.0.1:8000/test");
+    const r = await fetch(`http://127.0.0.1:8000${route}`, body && {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
     if (!r.ok) throw new Error("Engine error, check its terminal");
-    res.json({ mongodb: "connected", ...(await r.json()) });
+    res.json(await r.json());
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
-});
+}
+
+app.get("/api/test", (req, res) => callEngine(res, "/test"));
+app.post("/api/profile", (req, res) => callEngine(res, "/profile", req.body));
+app.post("/api/upload", (req, res) => callEngine(res, "/upload", req.body));
+
+app.use("/api", (req, res) =>
+  res.status(404).json({ error: `No route: ${req.method} ${req.originalUrl}` }));
 
 connectDB()
   .then(() => app.listen(process.env.PORT || 3000, () => console.log("Server running")))
