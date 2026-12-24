@@ -12,3 +12,12 @@ def test():
         model="gemini-3.5-flash-lite", contents="Reply with OK")
     return {"engine": "connected", "gemini": reply.text}
 
+from pydantic import BaseModel
+from risk_profile import risk_profile
+
+class Answers(BaseModel):
+    answers: list[int]
+
+@app.post("/profile")
+def profile(data: Answers):
+    return risk_profile(data.answers)
