@@ -1,0 +1,13 @@
+# API keys and database URL
+.env
+
+# Node
+node_modules/
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+
+# VS Code
+.vscode/
