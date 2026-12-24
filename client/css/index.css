@@ -1,0 +1,2 @@
+label { display: block; margin-bottom: 16px; }
+select, input { display: block; width: 100%; max-width: 420px; margin-top: 6px; padding: 8px; }

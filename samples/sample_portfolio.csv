@@ -1,0 +1,10 @@
+symbol,asset_class,quantity,value
+HDFCBANK.NS,equity,,200000
+ICICIBANK.NS,equity,,180000
+SBIN.NS,equity,,120000
+AXISBANK.NS,equity,,100000
+TCS.NS,equity,,70000
+SUNPHARMA.NS,equity,,50000
+ITC.NS,equity,,50000
+MARUTI.NS,equity,,50000
+,cash,,100000
