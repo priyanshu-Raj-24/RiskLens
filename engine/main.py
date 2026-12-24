@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from portfolio import parse_portfolio
 from risk_profile import risk_profile
+from explain import explain
 
 from optimizer import rebalance
 
@@ -57,3 +58,11 @@ def fix(data: HealthInput):
         return rebalance(data.holdings, data.profile, data.cash)
     except ValueError as e:
         return {"error": str(e)}
+    
+@app.post("/explain")
+def explain_route(data: HealthInput):
+    try:
+        result = rebalance(data.holdings, data.profile, data.cash)
+    except ValueError as e:
+        return {"error": str(e)}
+    return explain(client, result, data.profile)
