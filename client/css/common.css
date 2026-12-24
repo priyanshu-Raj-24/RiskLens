@@ -1,0 +1,11 @@
+* { box-sizing: border-box; }
+body { max-width: 640px; margin: 40px auto; padding: 0 20px;
+       font-family: system-ui, sans-serif; line-height: 1.6;
+       color: #1f2933; background: #f7f8fa; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.2rem; }
+a, button { display: inline-block; margin-top: 16px; padding: 10px 18px;
+            border: 0; border-radius: 6px; background: #1d4ed8;
+            color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+pre { padding: 16px; border: 1px solid #e2e8f0; border-radius: 8px;
+      background: #fff; font: inherit; white-space: pre-wrap; }

@@ -21,3 +21,21 @@
     out.textContent = err.message;
   }
 })();
+
+(async () => {
+  const load = (k) => JSON.parse(sessionStorage.getItem(k));
+  const box = document.getElementById("explain");
+  try {
+    const res = await fetch("/api/explain", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ holdings: load("portfolio").holdings,
+        profile: load("profile"), cash: Number(sessionStorage.getItem("cash")) }),
+    });
+    const d = await res.json();
+    if (d.error) throw new Error(d.error);
+    box.textContent = `${d.text} (${d.source})`;
+  } catch (err) {
+    box.textContent = err.message;
+  }
+})();
