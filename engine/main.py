@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from portfolio import parse_portfolio
 from risk_profile import risk_profile
 
+from optimizer import rebalance
 
 load_dotenv()
 app = FastAPI()
@@ -49,3 +50,10 @@ def profile(data: Answers):
 @app.post("/upload")
 def upload(data: Upload):
     return parse_portfolio(data.csv)
+
+@app.post("/fix")
+def fix(data: HealthInput):
+    try:
+        return rebalance(data.holdings, data.profile, data.cash)
+    except ValueError as e:
+        return {"error": str(e)}
