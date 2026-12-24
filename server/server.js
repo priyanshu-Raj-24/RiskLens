@@ -28,6 +28,7 @@ app.get("/api/test", (req, res) => callEngine(res, "/test"));
 app.post("/api/profile", (req, res) => callEngine(res, "/profile", req.body));
 app.post("/api/upload", (req, res) => callEngine(res, "/upload", req.body));
 app.post("/api/health", (req, res) => callEngine(res, "/health", req.body));
+app.post("/api/fix", (req, res) => callEngine(res, "/fix", req.body));
 
 app.use("/api", (req, res) =>
   res.status(404).json({ error: `No route: ${req.method} ${req.originalUrl}` }));
