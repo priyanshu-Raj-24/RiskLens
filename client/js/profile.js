@@ -50,3 +50,12 @@ document.getElementById("quiz").addEventListener("submit", async (e) => {
   sessionStorage.setItem("cash", document.getElementById("cash").value);
   out.innerHTML = `${p.profile}: ${p.target_equity}% in stocks, ${p.tolerance}% fall tolerated. <a href="upload.html">Upload portfolio</a>`;
 });
+
+const demo = document.createElement("button");
+demo.type = "button";
+demo.textContent = "Load demo answers";
+demo.onclick = () => {
+  document.querySelectorAll("#quiz select").forEach((s) => (s.value = "2"));
+  document.getElementById("cash").value = 50000;
+};
+document.getElementById("quiz").prepend(demo);

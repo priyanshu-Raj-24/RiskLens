@@ -16,10 +16,12 @@
     const d = await res.json();
     if (d.error) throw new Error(d.error);
     out.textContent = [
+      ...(d.note ? [d.note, ""] : []),
       `Score: ${d.score ?? "not applicable"}`,
       `March 2020 fall: ${d.fall}% (you accept ${profile.tolerance}%)`,
       "", ...Object.entries(d.subscores).map(([k, v]) => `${k}: ${v}/100`),
       "", `Top risks: ${d.top_risks.join(", ")}`,
+      "", `Prices: Yahoo Finance, as of ${d.as_of}`,
     ].join("\n");
   } catch (err) {
     out.textContent = err.message;
