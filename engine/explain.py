@@ -21,25 +21,24 @@ def explain(client, result, profile):
     before, after = result["before"], result["after"]
     facts = {
         "Period tested": "March 2020",
-        "Fall with the current mix": f"{before['fall']}%",
-        "Fall with the new mix": f"{after['fall']}%",
+        "Fall with the current mix": f"{before['fall']:g}%",
+        "Fall with the new mix": f"{after['fall']:g}%",
         "Largest fall you accept": f"{profile['tolerance']}%",
         "Target share in stocks": f"{profile['target_equity']}%",
         "Main risks in the current mix": [RISK_NAMES[r] for r in before["top_risks"]],
-        "Limits that had to be loosened": [
-            r.replace("N lowered to", "Effective number of stocks lowered to")
-            for r in result["relaxed"]],
     }
     prompt = ("Explain these portfolio results to a beginner in under 80 words, "
               "using short, everyday sentences. The fact labels are only for you: "
               "write natural English. Copy numbers exactly. Do not add or calculate "
               "numbers, write numbers as words, or name stocks to buy or sell. "
+              "This is a replay, so say 'would have fallen', never 'fell'. "
               "Facts: " + json.dumps(facts))
     try:
         text = client.models.generate_content(
             model="gemini-3.5-flash-lite", contents=prompt).text
         if text and "_" not in text and is_safe(text, facts):
             return {"text": text, "source": "AI, numbers checked"}
+        print("Rejected AI text:", text)
     except Exception as e:
         print("AI failed:", e)
 
