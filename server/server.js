@@ -40,9 +40,11 @@ async function callEngine(res, route, body) {
 
 app.get("/api/test", (req, res) => callEngine(res, "/test"));
 app.get("/api/sample", (req, res) => callEngine(res, "/sample"));
+app.get("/api/universe", (req, res) => callEngine(res, "/universe"));
 app.post("/api/profile", (req, res) => callEngine(res, "/profile", req.body));
 app.post("/api/upload", (req, res) => callEngine(res, "/upload", req.body));
 app.post("/api/health", (req, res) => callEngine(res, "/health", req.body));
+app.post("/api/insights", (req, res) => callEngine(res, "/insights", req.body));
 app.post("/api/fix", (req, res) => callEngine(res, "/fix", req.body));
 app.post("/api/explain", (req, res) => callEngine(res, "/explain", req.body));
 app.post("/api/analytics", (req, res) => callEngine(res, "/analytics", req.body));

@@ -5,10 +5,19 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-from analytics import overlap_and_lookthrough, efficient_frontier, walk_forward_backtest
+from analytics import (
+    overlap_and_lookthrough,
+    efficient_frontier,
+    walk_forward_backtest,
+    risk_metrics_suite,
+    correlation_matrix_data,
+    portfolio_history_backcast,
+    diversification_flow,
+    load_fundamentals_snapshot,
+)
 from emergency_cash import set_aside
 from explain import explain
-from health_score import health_score, DATA_AS_OF, ETF_AS_OF, DATA_SOURCE
+from health_score import health_score, monthly, DATA_AS_OF, ETF_AS_OF, DATA_SOURCE, SECTORS, ETFS
 from optimizer import rebalance
 from portfolio import parse_portfolio
 from risk_profile import risk_profile
@@ -117,6 +126,40 @@ def profile(data: Answers):
 @app.post("/upload")
 def upload(data: Upload):
     return parse_portfolio(data.csv)
+
+
+@app.get("/universe")
+def universe():
+    """Return available NSE stocks and ETFs with latest saved price & sector."""
+    latest = monthly.ffill().iloc[-1]
+    items = []
+    for sym in sorted(latest.index):
+        if sym == "GOLDBEES.NS":
+            items.append({"symbol": sym, "asset_class": "gold", "sector": "Gold ETF", "price": round(float(latest[sym]), 2)})
+        elif sym in ETFS:
+            items.append({"symbol": sym, "asset_class": "equity", "sector": "Index ETF", "price": round(float(latest[sym]), 2)})
+        elif sym in SECTORS:
+            items.append({"symbol": sym, "asset_class": "equity", "sector": SECTORS[sym], "price": round(float(latest[sym]), 2)})
+    return {"symbols": items, "as_of": DATA_AS_OF}
+
+
+@app.post("/insights")
+def insights(data: HealthInput):
+    """Fast portfolio analytics suite (risk metrics, correlation matrix, history, flow, ratios)."""
+    try:
+        kept, _ = set_aside(data.holdings, data.cash)
+    except ValueError as e:
+        return {"error": str(e)}
+    return {
+        "risk_metrics": risk_metrics_suite(kept),
+        "correlation": correlation_matrix_data(kept),
+        "history": portfolio_history_backcast(kept),
+        "flow": diversification_flow(kept),
+        "fundamentals": load_fundamentals_snapshot(kept),
+        "as_of": DATA_AS_OF,
+        "etf_as_of": ETF_AS_OF,
+        "data_source": DATA_SOURCE,
+    }
 
 
 @app.post("/health")
