@@ -1,5 +1,9 @@
 const dns = require("dns");
-dns.setServers(["8.8.8.8", "1.1.1.1"]);
+try {
+  dns.setServers(["8.8.8.8", "1.1.1.1"]);
+} catch (_) {
+  // Ignore DNS override failures in offline/restricted environments
+}
 
 require("dotenv").config();
 const express = require("express");
@@ -7,35 +11,52 @@ const path = require("path");
 const connectDB = require("./config/db");
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
 app.use(express.static(path.join(__dirname, "../client")));
+
+const ENGINE_URL = process.env.ENGINE_URL || "http://127.0.0.1:8000";
 
 async function callEngine(res, route, body) {
   try {
-    const r = await fetch(`http://127.0.0.1:8000${route}`, body && {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (!r.ok) throw new Error("Engine error, check its terminal");
-    res.json(await r.json());
+    const r = await fetch(
+      `${ENGINE_URL}${route}`,
+      body !== undefined
+        ? {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          }
+        : undefined
+    );
+    if (!r.ok) {
+      throw new Error(`Engine returned status ${r.status}. Check its terminal.`);
+    }
+    const data = await r.json();
+    res.status(data && data.error ? 400 : 200).json(data);
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
 }
 
 app.get("/api/test", (req, res) => callEngine(res, "/test"));
+app.get("/api/sample", (req, res) => callEngine(res, "/sample"));
 app.post("/api/profile", (req, res) => callEngine(res, "/profile", req.body));
 app.post("/api/upload", (req, res) => callEngine(res, "/upload", req.body));
 app.post("/api/health", (req, res) => callEngine(res, "/health", req.body));
 app.post("/api/fix", (req, res) => callEngine(res, "/fix", req.body));
 app.post("/api/explain", (req, res) => callEngine(res, "/explain", req.body));
+app.post("/api/analytics", (req, res) => callEngine(res, "/analytics", req.body));
 
 app.use("/api", (req, res) =>
-  res.status(404).json({ error: `No route: ${req.method} ${req.originalUrl}` }));
+  res.status(404).json({ error: `No route: ${req.method} ${req.originalUrl}` })
+);
 
-app.listen(process.env.PORT || 3000, () => console.log("Server running"));
+app.listen(process.env.PORT || 3000, () => console.log("Server running on port " + (process.env.PORT || 3000)));
 
-connectDB()
-  .then(() => console.log("MongoDB connected"))
-  .catch((e) => console.error("MongoDB failed (demo still works):", e.message));
+if (process.env.MONGODB_URI) {
+  connectDB()
+    .then(() => console.log("MongoDB connected"))
+    .catch((e) => console.error("MongoDB failed (demo still works):", e.message));
+} else {
+  console.log("MONGODB_URI not set (running in offline demo mode)");
+}
