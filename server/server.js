@@ -34,6 +34,8 @@ app.post("/api/explain", (req, res) => callEngine(res, "/explain", req.body));
 app.use("/api", (req, res) =>
   res.status(404).json({ error: `No route: ${req.method} ${req.originalUrl}` }));
 
+app.listen(process.env.PORT || 3000, () => console.log("Server running"));
+
 connectDB()
-  .then(() => app.listen(process.env.PORT || 3000, () => console.log("Server running")))
-  .catch((e) => console.error("MongoDB failed:", e.message));
+  .then(() => console.log("MongoDB connected"))
+  .catch((e) => console.error("MongoDB failed (demo still works):", e.message));
