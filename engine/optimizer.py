@@ -12,13 +12,14 @@ def solve(goal, limits):
     return problem.value
 
 def returns_of(symbols):
-    r = monthly[symbols].pct_change(fill_method=None).iloc[1:].dropna()
-    if len(r) < 36:
-        raise ValueError("A holding has under 36 months of price history")
-    return r
+    r = monthly[symbols].pct_change(fill_method=None).iloc[1:]
+    short = [s for s in symbols if r[s].count() < 36]
+    if short:
+        raise ValueError(f"Cannot optimize: under 36 months of prices for {', '.join(short)}")
+    return r.dropna()
 
 def optimize(held):
-    symbols = sorted(set(held) | set(ETFS))
+    symbols = sorted(set(held) | {"NIFTYBEES.NS"})   # JUNIORBEES only if held
     exposure = pd.DataFrame(
         {s: look_through({s: 1.0}) for s in symbols}).fillna(0)
     w = cp.Variable(len(symbols), nonneg=True)

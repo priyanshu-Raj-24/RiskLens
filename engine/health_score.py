@@ -25,6 +25,15 @@ for sector, names in {
     "Telecom": "BHARTIARTL",
 }.items():
     SECTORS.update({f"{n}.NS": sector for n in names.split()})
+SECTORS.update({f"{n}.NS": "Financials" for n in "CHOLAFIN HDFCAMC PFC BANKBARODA BAJAJHLDNG PNB CANBK UNIONBANK MUTHOOTFIN TATACAP IRFC".split()})
+SECTORS.update({f"{n}.NS": "IT" for n in "WIPRO LTM".split()})
+SECTORS.update({f"{n}.NS": "Consumer" for n in "BRITANNIA VBL DMART GODREJCP".split()})
+SECTORS.update({f"{n}.NS": "Health" for n in "DIVISLAB TORNTPHARM ZYDUSLIFE".split()})
+SECTORS.update({f"{n}.NS": "Auto" for n in "TVSMOTOR TMCV MOTHERSON BOSCHLTD HYUNDAI".split()})
+SECTORS.update({f"{n}.NS": "Industry and materials" for n in "HAL VAML CUMMINSIND CGPOWER SOLARINDS PIDILITIND VEDL POLYCAB JINDALSTEL POWERINDIA ABB SIEMENS ENRIN HINDZINC AMBUJACEM MAZDOCK".split()})
+SECTORS.update({f"{n}.NS": "Energy and utilities" for n in "ADANIPOWER TATAPOWER BPCL IOC GAIL ADANIENSOL ADANIGREEN".split()})
+SECTORS.update({f"{n}.NS": "Telecom" for n in "IDEA".split()})
+SECTORS.update({f"{n}.NS": "Realty" for n in "DLF".split()})
 
 WEIGHTS = {"Risk fit": .30, "Concentration": .25, "Correlation": .15,
            "Sector": .15, "Crash fit": .15}
