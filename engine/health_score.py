@@ -7,19 +7,54 @@ DATA = Path(__file__).parent / "data"
 monthly = pd.read_csv(DATA / "monthly_prices.csv", index_col=0)
 crash = pd.read_csv(DATA / "march_2020.csv", index_col=0).ffill()
 
+etf_rows = pd.read_csv(DATA / "etf_holdings.csv")
+ETFS = {etf: g.set_index("symbol").weight / g.weight.sum()
+        for etf, g in etf_rows.groupby("etf")}
+
 SECTORS = {}
 for sector, names in {
-    "Financials": "HDFCBANK ICICIBANK SBIN AXISBANK KOTAKBANK BAJFINANCE",
-    "IT": "TCS INFY HCLTECH", "Consumer": "HINDUNILVR ITC NESTLEIND TITAN ASIANPAINT",
-    "Health": "SUNPHARMA CIPLA DRREDDY", "Auto": "MARUTI M&M",
-    "Industry and materials": "LT ULTRACEMCO TATASTEEL",
-    "Energy and utilities": "RELIANCE NTPC POWERGRID ONGC", "Telecom": "BHARTIARTL",
+    "Financials": "HDFCBANK ICICIBANK SBIN AXISBANK KOTAKBANK BAJFINANCE BSE SHRIRAMFIN "
+                  "BAJAJFINSV SBILIFE JIOFIN HDFCLIFE",
+    "IT": "TCS INFY HCLTECH TECHM",
+    "Consumer": "HINDUNILVR ITC NESTLEIND TITAN ASIANPAINT ETERNAL TRENT TATACONSUM",
+    "Health": "SUNPHARMA CIPLA DRREDDY APOLLOHOSP MAXHEALTH",
+    "Auto": "MARUTI M&M BAJAJ-AUTO EICHERMOT TMPV",
+    "Industry and materials": "LT ULTRACEMCO TATASTEEL BEL HINDALCO JSWSTEEL GRASIM "
+                              "INDIGO ADANIPORTS ADANIENT",
+    "Energy and utilities": "RELIANCE NTPC POWERGRID ONGC COALINDIA",
+    "Telecom": "BHARTIARTL",
 }.items():
     SECTORS.update({f"{n}.NS": sector for n in names.split()})
 
 WEIGHTS = {"Risk fit": .30, "Concentration": .25, "Correlation": .15,
            "Sector": .15, "Crash fit": .15}
 clip = lambda x: float(np.clip(x, 0, 100))
+
+def look_through(values):
+    """Split ETF amounts into the companies they hold."""
+    out = {}
+    for symbol, amount in values.items():
+        if symbol in ETFS:
+            parts = ETFS[symbol] * amount
+        elif symbol in SECTORS:
+            parts = {symbol: amount}
+        else:
+            raise ValueError(f"No look-through data for {symbol}")
+        for s, v in parts.items():
+            out[s] = out.get(s, 0) + v
+    return pd.Series(out, dtype=float)
+
+def correlation(w):
+    """Weighted average pairwise correlation, using stocks with 36+ months."""
+    returns = monthly[list(w.index)].pct_change(fill_method=None).iloc[1:]
+    usable = returns.columns[returns.count() >= 36]
+    if len(usable) < 2:
+        return None
+    cov = LedoitWolf().fit(returns[usable].dropna()).covariance_
+    sd = np.sqrt(np.diag(cov))
+    pairs = np.outer(w[usable], w[usable])
+    np.fill_diagonal(pairs, 0)
+    return (pairs * cov / np.outer(sd, sd)).sum() / pairs.sum()
 
 def health_score(holdings, profile, cash):
     if not np.isfinite(cash) or cash < 0:
@@ -33,40 +68,32 @@ def health_score(holdings, profile, cash):
         raise ValueError("Nothing left to score after emergency cash")
 
     eq = h[h.asset_class == "equity"].groupby("symbol").value.sum()
-    etfs = [s for s in eq.index if s not in SECTORS]
-    if etfs:
-        raise ValueError(f"ETF look-through is not built yet: {', '.join(etfs)}")
-
     gap = abs(eq.sum() / total * 100 - profile["target_equity"])
     subs = {"Risk fit": clip(100 - 2.5 * gap)}
 
     if len(eq):
-        w = (eq / eq.sum()).values
+        w = look_through(eq) / eq.sum()
         subs["Concentration"] = clip(100 / (w ** 2).sum() / 15)
-        c = None
-        if len(eq) > 1:
-            returns = monthly[eq.index].pct_change().dropna()
-            cov = LedoitWolf().fit(returns).covariance_
-            sd = np.sqrt(np.diag(cov))
-            pairs = np.outer(w, w)
-            np.fill_diagonal(pairs, 0)
-            c = (pairs * cov / np.outer(sd, sd)).sum() / pairs.sum()
+        c = correlation(w)
         subs["Correlation"] = 0.0 if c is None else clip(100 * (0.8 - c) / 0.6)
-        largest = (eq / eq.sum()).groupby(SECTORS).sum().max()
+        largest = w.groupby(SECTORS).sum().max()
         subs["Sector"] = clip(100 * (0.60 - largest) / 0.35)
 
-    # March 2020 replay: debt and cash stay flat
-    value = pd.Series(total, index=crash.index, dtype=float)
-    moving = eq.to_dict()
+    # March 2020 replay uses each holding's own price; debt and cash stay flat
+    moving = eq[[s for s in eq.index if pd.notna(crash[s].iloc[0])]]
+    if len(eq):
+        if moving.sum() < 0.8 * eq.sum():
+            raise ValueError("Not enough March 2020 data for these stocks (under 80%)")
+        moving = moving * eq.sum() / moving.sum()
+    moving = moving.to_dict()
     moving["GOLDBEES.NS"] = h[h.asset_class == "gold"].value.sum()
+    value = pd.Series(total, index=crash.index, dtype=float)
     for symbol, amount in moving.items():
         value += amount * (crash[symbol] / crash[symbol].iloc[0] - 1)
     fall = float((1 - value / value.cummax()).max() * 100)
     subs["Crash fit"] = clip(100 - 4 * max(0, fall - profile["tolerance"]))
 
-    score = None
-    if len(eq):
-        score = round(sum(WEIGHTS[k] * v for k, v in subs.items()))
+    score = round(sum(WEIGHTS[k] * v for k, v in subs.items())) if len(eq) else None
     risks = sorted(((WEIGHTS[k] * (100 - v), k) for k, v in subs.items() if v < 100),
                    reverse=True)[:3]
     return {"score": score, "fall": round(fall, 1),

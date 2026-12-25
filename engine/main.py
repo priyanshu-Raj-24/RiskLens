@@ -1,3 +1,4 @@
+import pandas as pd
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from google import genai
@@ -5,7 +6,7 @@ from pydantic import BaseModel
 
 from emergency_cash import set_aside
 from explain import explain
-from health_score import health_score, monthly
+from health_score import health_score, monthly, crash
 from optimizer import rebalance
 from portfolio import parse_portfolio
 from risk_profile import risk_profile
@@ -31,7 +32,11 @@ def run(data, fn):
         result = fn(kept, data.profile, 0)
     except ValueError as e:
         return {"error": str(e)}
-    result.update(note=note, as_of=str(monthly.index[-1])[:10])
+    missing = [h["symbol"] for h in kept
+               if h["symbol"] in crash and pd.isna(crash[h["symbol"]].iloc[0])]
+    if missing:
+        note += f" No March 2020 data for {', '.join(missing)}; others are reweighted."
+    result.update(note=note.strip(), as_of=str(monthly.index[-1])[:10])
     return result
 
 @app.get("/test")
