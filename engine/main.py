@@ -3,66 +3,60 @@ from fastapi import FastAPI
 from google import genai
 from pydantic import BaseModel
 
+from emergency_cash import set_aside
+from explain import explain
+from health_score import health_score, monthly
+from optimizer import rebalance
 from portfolio import parse_portfolio
 from risk_profile import risk_profile
-from explain import explain
-
-from optimizer import rebalance
 
 load_dotenv()
 app = FastAPI()
 client = genai.Client()
 
-
-
 class Answers(BaseModel):
     answers: list[int]
 
-
 class Upload(BaseModel):
     csv: str
-
-from health_score import health_score
 
 class HealthInput(BaseModel):
     holdings: list[dict]
     profile: dict
     cash: float
 
-@app.post("/health")
-def health(data: HealthInput):
+def run(data, fn):
     try:
-        return health_score(data.holdings, data.profile, data.cash)
+        kept, note = set_aside(data.holdings, data.cash)
+        result = fn(kept, data.profile, 0)
     except ValueError as e:
         return {"error": str(e)}
-    
+    result.update(note=note, as_of=str(monthly.index[-1])[:10])
+    return result
+
 @app.get("/test")
 def test():
     reply = client.models.generate_content(
         model="gemini-3.5-flash-lite", contents="Reply with OK")
     return {"engine": "connected", "gemini": reply.text}
 
-
 @app.post("/profile")
 def profile(data: Answers):
     return risk_profile(data.answers)
-
 
 @app.post("/upload")
 def upload(data: Upload):
     return parse_portfolio(data.csv)
 
+@app.post("/health")
+def health(data: HealthInput):
+    return run(data, health_score)
+
 @app.post("/fix")
 def fix(data: HealthInput):
-    try:
-        return rebalance(data.holdings, data.profile, data.cash)
-    except ValueError as e:
-        return {"error": str(e)}
-    
+    return run(data, rebalance)
+
 @app.post("/explain")
 def explain_route(data: HealthInput):
-    try:
-        result = rebalance(data.holdings, data.profile, data.cash)
-    except ValueError as e:
-        return {"error": str(e)}
-    return explain(client, result, data.profile)
+    result = run(data, rebalance)
+    return result if "error" in result else explain(client, result, data.profile)
