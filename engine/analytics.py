@@ -319,3 +319,264 @@ def walk_forward_backtest(holdings, profile):
             "Debt/cash held flat (0% return assumption)."
         ),
     }
+
+
+def _asset_risk_stats(ret_series, bench_series, rf_annual=0.06):
+    aligned = pd.concat([ret_series, bench_series], axis=1).dropna()
+    if len(aligned) < 12:
+        return None
+    r = aligned.iloc[:, 0]
+    m = aligned.iloc[:, 1]
+    vol = float(r.std() * np.sqrt(12) * 100)
+    idx = (1 + r).cumprod()
+    idx = pd.concat([pd.Series([1.0]), idx.reset_index(drop=True)])
+    max_dd = float(((1 - idx / idx.cummax()) * 100).max())
+    var_m = float(np.var(m.values, ddof=1))
+    beta = float(np.cov(r.values, m.values, ddof=1)[0, 1] / var_m) if var_m > 0 else 0.0
+    rf_m = rf_annual / 12.0
+    excess = r - rf_m
+    ann_excess = float(excess.mean() * 12)
+    ann_std = float(r.std() * np.sqrt(12))
+    sharpe = ann_excess / ann_std if ann_std > 0 else 0.0
+    downside = excess[excess < 0]
+    down_std = float(np.sqrt(np.mean(downside.values ** 2)) * np.sqrt(12)) if len(downside) > 0 else 0.0
+    sortino = ann_excess / down_std if down_std > 0 else 0.0
+    return {
+        "volatility": round(vol, 1),
+        "max_drawdown": round(max_dd, 1),
+        "beta": round(beta, 2),
+        "sharpe": round(sharpe, 2),
+        "sortino": round(sortino, 2),
+    }
+
+
+def risk_metrics_suite(holdings, rf_annual=0.06):
+    """Compute portfolio & per-holding volatility, max drawdown, beta, Sharpe, Sortino."""
+    h = pd.DataFrame(holdings) if holdings else pd.DataFrame(columns=["symbol", "asset_class", "value"])
+    if h.empty or float(h.value.sum()) <= 0:
+        return {"available": False, "reason": "No holdings to analyze."}
+
+    total = float(h.value.sum())
+    eq = h[h.asset_class == "equity"].groupby("symbol").value.sum()
+    gold_val = float(h[h.asset_class == "gold"].value.sum())
+    if eq.empty and gold_val <= 0:
+        return {"available": False, "reason": "No equity or gold holdings for risk metrics."}
+
+    all_rets = monthly.pct_change(fill_method=None).iloc[1:]
+    bench = all_rets["NIFTYBEES.NS"].dropna()
+
+    symbols = sorted(set(eq.index) | ({"GOLDBEES.NS"} if gold_val > 0 else set()))
+    usable = [s for s in symbols if s in all_rets.columns and all_rets[s].count() >= 12]
+    if not usable:
+        return {"available": False, "reason": "Insufficient monthly price history."}
+
+    common = all_rets[usable + (["NIFTYBEES.NS"] if "NIFTYBEES.NS" not in usable else [])].dropna()
+    if len(common) < 12:
+        return {"available": False, "reason": "Fewer than 12 common monthly returns."}
+
+    # Portfolio monthly return series (debt/cash treated as 0% flat)
+    p_ret = pd.Series(0.0, index=common.index)
+    for s in usable:
+        if s == "GOLDBEES.NS" and gold_val > 0 and s not in eq.index:
+            w = gold_val / total
+        else:
+            w = float(eq.get(s, 0.0)) / total
+        p_ret += w * common[s]
+
+    b_ret = common["NIFTYBEES.NS"]
+    p_stats = _asset_risk_stats(p_ret, b_ret, rf_annual)
+    b_stats = _asset_risk_stats(b_ret, b_ret, rf_annual)
+
+    # Top-3 look-through concentration
+    top3_pct = 0.0
+    if not eq.empty:
+        lt = overlap_and_lookthrough(holdings)["top_lookthrough"]
+        top3_pct = round(sum(r["total_pct"] for r in lt[:3]), 1)
+
+    per_holding = []
+    for s in usable:
+        st = _asset_risk_stats(common[s], b_ret, rf_annual)
+        if st:
+            weight_pct = round(float(eq.get(s, gold_val if s == "GOLDBEES.NS" else 0.0)) / total * 100, 1)
+            per_holding.append({"symbol": s, "weight_pct": weight_pct, **st})
+    per_holding.sort(key=lambda x: x["volatility"], reverse=True)
+
+    return {
+        "available": True,
+        "months": int(len(common)),
+        "rf_rate_pct": round(rf_annual * 100, 1),
+        "portfolio": {**p_stats, "top3_concentration": top3_pct},
+        "benchmark": {"symbol": "NIFTYBEES.NS", "label": "Nifty 50 ETF (proxy)", **b_stats},
+        "per_holding": per_holding,
+    }
+
+
+def correlation_matrix_data(holdings, max_assets=12):
+    """Full Ledoit-Wolf pairwise correlation matrix + highest/lowest correlated pairs."""
+    h = pd.DataFrame(holdings) if holdings else pd.DataFrame(columns=["symbol", "asset_class", "value"])
+    eq = h[h.asset_class == "equity"].groupby("symbol").value.sum().sort_values(ascending=False) if not h.empty else pd.Series(dtype=float)
+    if len(eq) < 2:
+        return {"available": False, "reason": "Need at least 2 equity holdings for a correlation matrix."}
+
+    selected = list(eq.index[:max_assets])
+    r = monthly[selected].pct_change(fill_method=None).iloc[1:]
+    usable = [s for s in selected if r[s].count() >= 24]
+    if len(usable) < 2:
+        return {"available": False, "reason": "Fewer than 2 equity holdings have 24+ months of history."}
+
+    aligned = r[usable].dropna()
+    if len(aligned) < 24:
+        return {"available": False, "reason": "Fewer than 24 common months of price data."}
+    usable = [s for s in usable if aligned[s].std() > 0]
+    if len(usable) < 2:
+        return {"available": False, "reason": "Insufficient non-constant price history."}
+
+    cov = LedoitWolf().fit(aligned[usable]).covariance_
+    sd = np.sqrt(np.diag(cov))
+    corr = cov / np.outer(sd, sd)
+    corr = np.clip(corr, -1.0, 1.0)
+
+    matrix = [[round(float(corr[i, j]), 2) for j in range(len(usable))] for i in range(len(usable))]
+    pairs = []
+    for i in range(len(usable)):
+        for j in range(i + 1, len(usable)):
+            pairs.append({
+                "a": usable[i],
+                "b": usable[j],
+                "corr": round(float(corr[i, j]), 2),
+            })
+
+    moves_together = sorted(pairs, key=lambda x: x["corr"], reverse=True)[:5]
+    moves_least = sorted(pairs, key=lambda x: x["corr"])[:5]
+
+    return {
+        "available": True,
+        "symbols": usable,
+        "matrix": matrix,
+        "months": int(len(aligned)),
+        "moves_together": moves_together,
+        "moves_least": moves_least,
+    }
+
+
+def portfolio_history_backcast(holdings):
+    """Backcast value of current portfolio mix vs Nifty 50 ETF over saved monthly history.
+
+    NOTE: Static backcast of current holdings mix — NOT actual past account history.
+    """
+    h = pd.DataFrame(holdings) if holdings else pd.DataFrame(columns=["symbol", "asset_class", "value"])
+    if h.empty or float(h.value.sum()) <= 0:
+        return {"available": False, "reason": "No holdings for history backcast."}
+
+    total = float(h.value.sum())
+    eq = h[h.asset_class == "equity"].groupby("symbol").value.sum()
+    gold_val = float(h[h.asset_class == "gold"].value.sum())
+    flat_val = float(h[h.asset_class.isin(["cash", "debt"])].value.sum())
+
+    all_syms = sorted(set(eq.index) | ({"GOLDBEES.NS"} if gold_val > 0 else set()) | {"NIFTYBEES.NS"})
+    prices = monthly[all_syms].ffill()
+    # Keep rows where NIFTYBEES and all held symbols with history exist
+    valid_syms = [s for s in all_syms if prices[s].count() >= 12]
+    sub = prices[valid_syms].dropna()
+    if len(sub) < 6:
+        return {"available": False, "reason": "Insufficient common price history for backcast."}
+
+    norm = sub / sub.iloc[0]
+    p_vals = pd.Series(flat_val, index=sub.index, dtype=float)
+    covered_eq = 0.0
+    for sym, amt in eq.items():
+        if sym in valid_syms:
+            p_vals += float(amt) * norm[sym]
+            covered_eq += float(amt)
+        else:
+            p_vals += float(amt)
+    if gold_val > 0:
+        p_vals += gold_val * (norm["GOLDBEES.NS"] if "GOLDBEES.NS" in valid_syms else 1.0)
+
+    # Scale ending point cleanly so the current total matches the user's portfolio value today
+    scale = total / float(p_vals.iloc[-1])
+    p_vals = p_vals * scale
+
+    b_vals = norm["NIFTYBEES.NS"] * (total / float(norm["NIFTYBEES.NS"].iloc[-1]))
+    dates = [str(d)[:10] for d in sub.index]
+
+    return {
+        "available": True,
+        "dates": dates,
+        "portfolio": [round(float(x), 0) for x in p_vals],
+        "benchmark": [round(float(x), 0) for x in b_vals],
+        "current_total": round(total, 0),
+        "note": "Backcast of your current holdings mix over saved NSE history (debt/cash held flat). Not actual past account history.",
+    }
+
+
+def diversification_flow(holdings):
+    """Build Portfolio -> Sector -> Holding Sankey flow using look-through equity weights."""
+    lt_info = overlap_and_lookthrough(holdings)
+    if not lt_info["has_equity"]:
+        return {"available": False, "reason": "Not applicable (no equity holdings)."}
+
+    rows = lt_info["top_lookthrough"]
+    total_pct = sum(r["total_pct"] for r in rows)
+    # Collapse remaining tiny constituents into "Other stocks"
+    other_pct = round(max(0.0, 100.0 - total_pct), 1)
+
+    sector_totals = {}
+    for r in rows:
+        sector_totals[r["sector"]] = round(sector_totals.get(r["sector"], 0.0) + r["total_pct"], 1)
+    if other_pct > 0.2:
+        sector_totals["Other holdings"] = round(sector_totals.get("Other holdings", 0.0) + other_pct, 1)
+
+    items = [
+        {"symbol": r["symbol"], "sector": r["sector"], "pct": r["total_pct"]}
+        for r in rows[:8]
+    ]
+    shown_sum = sum(x["pct"] for x in items)
+    if 100.0 - shown_sum > 0.5:
+        items.append({"symbol": "Remaining", "sector": "Other holdings", "pct": round(100.0 - shown_sum, 1)})
+
+    # Recompute exact sector totals from displayed items so flow ribbons sum cleanly
+    sec_sum = {}
+    for it in items:
+        sec_sum[it["sector"]] = round(sec_sum.get(it["sector"], 0.0) + it["pct"], 1)
+
+    return {
+        "available": True,
+        "sectors": sorted(
+            [{"name": k, "pct": v} for k, v in sec_sum.items()],
+            key=lambda x: x["pct"],
+            reverse=True,
+        ),
+        "holdings": items,
+    }
+
+
+def load_fundamentals_snapshot(holdings):
+    """Read optional local fundamentals.json (generated via free yfinance script)."""
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).parent / "data" / "fundamentals.json"
+    if not path.exists():
+        return {"available": False, "rows": [], "as_of": None}
+
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {"available": False, "rows": [], "as_of": None}
+
+    data = raw.get("symbols", {})
+    h = pd.DataFrame(holdings) if holdings else pd.DataFrame(columns=["symbol", "asset_class", "value"])
+    eq = h[h.asset_class == "equity"].groupby("symbol").value.sum() if not h.empty else pd.Series(dtype=float)
+
+    rows = []
+    for sym, val in eq.items():
+        if sym in data:
+            rows.append({"symbol": sym, "value": round(float(val), 0), **data[sym]})
+
+    return {
+        "available": len(rows) > 0,
+        "as_of": raw.get("as_of"),
+        "source": raw.get("source", "Yahoo Finance (yfinance)"),
+        "rows": rows,
+    }

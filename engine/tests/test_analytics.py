@@ -1,7 +1,16 @@
 import json
 from pathlib import Path
 
-from analytics import overlap_and_lookthrough, efficient_frontier, walk_forward_backtest
+from analytics import (
+    overlap_and_lookthrough,
+    efficient_frontier,
+    walk_forward_backtest,
+    risk_metrics_suite,
+    correlation_matrix_data,
+    portfolio_history_backcast,
+    diversification_flow,
+    load_fundamentals_snapshot,
+)
 from optimizer import rebalance
 from portfolio import parse_portfolio
 from risk_profile import risk_profile
@@ -59,3 +68,40 @@ def test_efficient_frontier_and_walk_forward_backtest():
     assert len(bt["dates"]) == len(bt["before_index"]) == len(bt["after_index"]) == len(bt["benchmark_index"])
     assert bt["metrics"]["after"]["realized_vol"] < bt["metrics"]["before"]["realized_vol"]
     json.dumps(bt)
+
+
+def test_risk_metrics_correlation_history_flow_and_fundamentals():
+    holdings = _sample_holdings()
+
+    rm = risk_metrics_suite(holdings)
+    assert rm["available"] is True
+    assert rm["portfolio"]["volatility"] > 0
+    assert rm["portfolio"]["max_drawdown"] > 0
+    assert rm["benchmark"]["beta"] == 1.0
+    assert len(rm["per_holding"]) >= 5
+    json.dumps(rm)
+
+    corr = correlation_matrix_data(holdings)
+    assert corr["available"] is True
+    n = len(corr["symbols"])
+    assert len(corr["matrix"]) == n
+    assert corr["matrix"][0][0] == 1.0
+    assert len(corr["moves_together"]) >= 1
+    assert len(corr["moves_least"]) >= 1
+    json.dumps(corr)
+
+    hist = portfolio_history_backcast(holdings)
+    assert hist["available"] is True
+    assert len(hist["dates"]) == len(hist["portfolio"]) == len(hist["benchmark"])
+    assert hist["portfolio"][-1] == round(sum(h["value"] for h in holdings), 0)
+    json.dumps(hist)
+
+    flow = diversification_flow(holdings)
+    assert flow["available"] is True
+    assert len(flow["sectors"]) >= 1
+    assert len(flow["holdings"]) >= 1
+    json.dumps(flow)
+
+    fund = load_fundamentals_snapshot(holdings)
+    assert isinstance(fund["available"], bool)
+    json.dumps(fund)
