@@ -1,10 +1,35 @@
 <!DOCTYPE html>
-<meta charset="UTF-8">
-<title>Upload portfolio</title>
-<link rel="stylesheet" href="css/common.css">
-<link rel="stylesheet" href="css/upload.css">
-<h1>Upload your portfolio</h1>
-<input type="file" id="file" accept=".csv">
-<pre id="result"></pre>
-<script src="js/upload.js"></script>
-<a href="health.html">See health score</a>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RiskLens — 2. Upload Holdings</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/upload.css">
+</head>
+<body>
+  <div id="shell-top"></div>
+  <h1>Upload your portfolio</h1>
+  <p class="subtitle">Upload a CSV with columns: <code>symbol, asset_class, quantity, value</code>. Row errors are listed clearly.</p>
+
+  <div class="card">
+    <div class="drop-area">
+      <label for="file"><strong>Choose CSV file</strong></label>
+      <input type="file" id="file" accept=".csv">
+      <div class="actions">
+        <button type="button" id="load-sample" class="secondary">Load sample portfolio (pitch demo)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result"></div>
+
+  <div class="actions">
+    <a class="btn secondary" href="index.html">← Back to profile</a>
+    <a class="btn disabled" id="next-btn" href="health.html">See health score →</a>
+  </div>
+  <div id="shell-foot"></div>
+  <script src="js/api.js"></script>
+  <script src="js/upload.js"></script>
+</body>
+</html>

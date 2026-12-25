@@ -1,3 +1,5 @@
+initShell("index.html");
+
 const Q = [
   ["Your age?", "Over 60|51–60|41–50|30–40|Under 30"],
   ["When will you need this money (years)?", "Under 3|3 to under 5|5 to under 7|7 to under 10|10+"],
@@ -14,48 +16,100 @@ const Q = [
   ["Share of savings you're comfortable holding in stocks?", "0%|Up to 25%|Up to 50%|Up to 75%|Above 75%"],
 ];
 
-document.getElementById("questions").innerHTML = Q.map(([q, opts], i) => `
-  <label>${i + 1}. ${q}
-    <select name="q${i}" required>
-      <option value="">Choose</option>
-      ${opts.split("|").map((o, v) => `<option value="${v}">${o}</option>`).join("")}
-    </select>
-  </label>`).join("");
+function renderSelect(i) {
+  const [q, opts] = Q[i];
+  return `
+    <label>${i + 1}. ${escapeHtml(q)}
+      <select name="q${i}" required>
+        <option value="">Choose</option>
+        ${opts.split("|").map((o, v) => `<option value="${v}">${escapeHtml(o)}</option>`).join("")}
+      </select>
+    </label>`;
+}
+
+document.getElementById("q-capacity").innerHTML = [0, 1, 2, 3, 4, 5, 6].map(renderSelect).join("");
+document.getElementById("q-willingness").innerHTML = [7, 8, 9, 10, 11, 12].map(renderSelect).join("");
+
+function renderProfileResult(p, cashVal) {
+  const out = document.getElementById("result");
+  const forcedBanner = p.forced_reasons && p.forced_reasons.length
+    ? `<div class="banner info">Profile limited by: <strong>${escapeHtml(p.forced_reasons.join(", "))}</strong>.</div>`
+    : "";
+  const capBanner = p.cap_applied && p.cap_message
+    ? `<div class="banner warn">${escapeHtml(p.cap_message)}</div>`
+    : "";
+
+  out.innerHTML = `
+    <div class="card">
+      ${forcedBanner}
+      ${capBanner}
+      <div class="grid">
+        <div class="kpi">
+          <div class="label">Risk profile</div>
+          <div class="value">${escapeHtml(p.profile)}</div>
+          <div class="sub">Score: ${p.score} / 100 (lower of both)</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Capacity / Willingness</div>
+          <div class="value">${p.capacity} / ${p.willingness}</div>
+          <div class="sub">Out of 100 each</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Target equity share</div>
+          <div class="value">${p.target_equity}%</div>
+          <div class="sub">Profile default: ${p.profile_equity}%</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Fall tolerated</div>
+          <div class="value">${p.tolerance}%</div>
+          <div class="sub">Emergency cash: ${fmtINR(cashVal)}</div>
+        </div>
+      </div>
+      <div class="actions">
+        <a class="btn" href="upload.html">Continue to upload →</a>
+      </div>
+    </div>`;
+}
+
+// Restore previous answers if present; otherwise preload pitch demo preset (Moderate)
+const savedAnswers = loadJSON("answers");
+const savedCash = sessionStorage.getItem("cash");
+document.querySelectorAll("#quiz select").forEach((s, i) => {
+  s.value = savedAnswers && savedAnswers[i] !== undefined ? String(savedAnswers[i]) : "2";
+});
+if (savedCash !== null) {
+  document.getElementById("cash").value = savedCash;
+}
+
+const savedProfile = loadJSON("profile");
+if (savedProfile) {
+  renderProfileResult(savedProfile, Number(savedCash || 0));
+}
+
+document.getElementById("load-demo").addEventListener("click", () => {
+  document.querySelectorAll("#quiz select").forEach((s) => (s.value = "2"));
+  document.getElementById("cash").value = 50000;
+});
 
 document.getElementById("quiz").addEventListener("submit", async (e) => {
   e.preventDefault();
   const answers = Q.map((_, i) => Number(e.target[`q${i}`].value));
+  const cashVal = Number(document.getElementById("cash").value);
   const out = document.getElementById("result");
-  out.textContent = "Checking...";
+  out.innerHTML = `<div class="card muted">Calculating profile...</div>`;
 
-  let res, p;
   try {
-    res = await fetch("/api/profile", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ answers }),
-    });
-    p = await res.json();
+    const p = await apiFetch("/api/profile", { answers });
+    const prev = loadJSON("profile");
+    const prevCash = sessionStorage.getItem("cash");
+    const changed = !prev || JSON.stringify(prev) !== JSON.stringify(p) || prevCash !== String(cashVal);
+    if (changed) invalidateFrom("profile");
+    sessionStorage.setItem("answers", JSON.stringify(answers));
+    sessionStorage.setItem("profile", JSON.stringify(p));
+    sessionStorage.setItem("cash", String(cashVal));
+    refreshStepper("index.html");
+    renderProfileResult(p, cashVal);
   } catch (err) {
-    out.textContent = `Request failed (status ${res?.status ?? "none"}). Check both terminals.`;
-    return;
+    out.innerHTML = `<div class="banner bad">${escapeHtml(err.message)}</div>`;
   }
-
-  if (!res.ok) {
-    out.textContent = p.error;
-    return;
-  }
-
-  sessionStorage.setItem("profile", JSON.stringify(p));
-  sessionStorage.setItem("cash", document.getElementById("cash").value);
-  out.innerHTML = `${p.profile}: ${p.target_equity}% in stocks, ${p.tolerance}% fall tolerated. <a href="upload.html">Upload portfolio</a>`;
 });
-
-const demo = document.createElement("button");
-demo.type = "button";
-demo.textContent = "Load demo answers";
-demo.onclick = () => {
-  document.querySelectorAll("#quiz select").forEach((s) => (s.value = "2"));
-  document.getElementById("cash").value = 50000;
-};
-document.getElementById("quiz").prepend(demo);

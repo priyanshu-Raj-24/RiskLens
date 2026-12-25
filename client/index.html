@@ -1,21 +1,42 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>RiskLens</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RiskLens — 1. Risk Profile</title>
   <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/index.css">
 </head>
 <body>
+  <div id="shell-top"></div>
   <h1>Your risk profile</h1>
-  <form id="quiz">
-    <div id="questions"></div>
-    <label>Emergency cash to keep (₹)
-      <input type="number" id="cash" min="0" required>
-    </label>
-    <button>Get my profile</button>
+  <p class="subtitle">Answer 13 questions (7 capacity, 6 willingness). Your score uses the lower of the two; direct answers like Q10 and Q13 can cap equity target.</p>
+
+  <form id="quiz" class="card">
+    <div class="actions" style="margin-top:0;margin-bottom:16px;">
+      <button type="button" id="load-demo" class="secondary">Load demo answers (Moderate)</button>
+      <span class="muted" style="font-size:0.85rem;">Preloaded pitch preset: Moderate (50% target), ₹50,000 emergency cash.</span>
+    </div>
+
+    <h2>Capacity (Questions 1–7)</h2>
+    <div id="q-capacity" class="q-grid"></div>
+
+    <h2>Willingness (Questions 8–13)</h2>
+    <div id="q-willingness" class="q-grid"></div>
+
+    <div class="cash-box">
+      <label for="cash"><strong>Emergency cash to keep aside (₹)</strong>
+        <input type="number" id="cash" min="0" step="1000" value="50000" required>
+        <span class="muted" style="font-size:0.82rem;">Drawn from cash, then debt, then gold, then equity before scoring and rebalancing.</span>
+      </label>
+    </div>
+
+    <button type="submit">Get my profile</button>
   </form>
-  <p id="result"></p>
+
+  <div id="result"></div>
+  <div id="shell-foot"></div>
+  <script src="js/api.js"></script>
   <script src="js/profile.js"></script>
 </body>
 </html>

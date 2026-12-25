@@ -1,10 +1,40 @@
 <!DOCTYPE html>
-<meta charset="UTF-8">
-<title>Proof</title>
-<link rel="stylesheet" href="css/common.css">
-<link rel="stylesheet" href="css/proof.css">
-<h1>Before and after</h1>
-<pre id="result">Calculating...</pre>
-<p>A higher score after the fix is expected, because the fix is built to meet several of the things the score measures. It does not show the portfolio will do better. The March 2020 replay is a more independent check.</p>
-<p>Educational tool, not investment advice.</p>
-<script src="js/proof.js"></script>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RiskLens — 5. Proof</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/proof.css">
+</head>
+<body>
+  <div id="shell-top"></div>
+  <h1>Before and after</h1>
+  <p class="subtitle">Leading with the March 2020 crash replay — a period the optimizer did not use.</p>
+
+  <div id="result" class="card">Comparing before, target-equity mix, and after...</div>
+
+  <div id="analytics-wrap">
+    <div class="card muted">Loading walk-forward backtest and efficient frontier...</div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0;">What the score can and cannot prove</h2>
+    <p>A higher score after the fix is expected, because the fix is built to meet several of the things the score measures. It shows the rules were applied, not that the portfolio will do better. The March 2020 replay is a more independent check: the optimizer did not use that period.</p>
+    <ul style="margin:8px 0 0;padding-left:20px;">
+      <li>Reaching target equity maximizes Risk fit. N ≥ 12 (when not relaxed) puts Concentration at 80 or more. Sector limits and lower variance also tend to raise their sub-scores.</li>
+      <li>The replay is not fully independent: today’s stock list leaves out companies that did badly and dropped out, and Crash fit feeds into the score.</li>
+      <li>Volatility before/after is in-sample, not proof of future results.</li>
+    </ul>
+  </div>
+
+  <div class="actions">
+    <a class="btn secondary" href="fix.html">← Back to fix</a>
+    <button type="button" class="secondary" id="print-report">Print / Save PDF report</button>
+    <button type="button" class="secondary" id="start-over">Start over</button>
+  </div>
+  <div id="shell-foot"></div>
+  <script src="js/api.js"></script>
+  <script src="js/proof.js"></script>
+</body>
+</html>

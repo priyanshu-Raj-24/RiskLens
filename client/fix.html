@@ -1,12 +1,34 @@
 <!DOCTYPE html>
-<meta charset="UTF-8">
-<title>Fix my portfolio</title>
-<link rel="stylesheet" href="css/common.css">
-<link rel="stylesheet" href="css/fix.css">
-<h1>Suggested changes</h1>
-<pre id="result">Calculating...</pre>
-<h2>In plain words</h2>
-<p id="explain">Writing...</p>
-<p>Educational tool, not investment advice. Past performance does not predict future returns. Figures exclude taxes and trading costs.</p>
-<script src="js/fix.js"></script>
-<a href="proof.html">See the proof</a>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RiskLens — 4. Fix My Portfolio</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/fix.css">
+</head>
+<body>
+  <div id="shell-top"></div>
+  <h1>Suggested changes</h1>
+  <p class="subtitle">Capped minimum-variance rebalance using Ledoit-Wolf shrinkage covariance. No expected-return forecast is used.</p>
+
+  <div id="result" class="card">Calculating optimal rebalance...</div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <h2 style="margin:0;">In plain words</h2>
+      <span id="explain-badge" class="badge info hidden"></span>
+    </div>
+    <p id="explain" style="margin-top:10px;">Writing explanation...</p>
+  </div>
+
+  <div class="actions">
+    <a class="btn secondary" href="health.html">← Back to health</a>
+    <button type="button" class="secondary" id="export-csv" disabled>Download trade plan (CSV)</button>
+    <a class="btn disabled" id="next-btn" href="proof.html">See the proof →</a>
+  </div>
+  <div id="shell-foot"></div>
+  <script src="js/api.js"></script>
+  <script src="js/fix.js"></script>
+</body>
+</html>
