@@ -9,16 +9,41 @@
 </head>
 <body>
   <div id="shell-top"></div>
-  <h1>Upload your portfolio</h1>
-  <p class="subtitle">Upload a CSV with columns: <code>symbol, asset_class, quantity, value</code>. Row errors are listed clearly.</p>
+  <h1>Upload or build your portfolio</h1>
+  <p class="subtitle">Import a CSV (<code>symbol, asset_class, quantity, value</code>), load the pitch sample, or add/edit holdings directly — no broker API required.</p>
 
-  <div class="card">
-    <div class="drop-area">
-      <label for="file"><strong>Choose CSV file</strong></label>
+  <div class="split-2">
+    <div class="card">
+      <h2 style="margin-top:0;">Import CSV</h2>
+      <label for="file" class="muted" style="font-size:0.86rem;">Choose portfolio CSV file</label>
       <input type="file" id="file" accept=".csv">
       <div class="actions">
         <button type="button" id="load-sample" class="secondary">Load sample portfolio (pitch demo)</button>
+        <button type="button" id="clear-portfolio" class="danger hidden">Clear all</button>
       </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0;">Add holding manually</h2>
+      <form id="manual-form" class="manual-form">
+        <label>Symbol (NSE)
+          <input type="text" id="m-symbol" list="universe-list" placeholder="e.g. HDFCBANK.NS">
+          <datalist id="universe-list"></datalist>
+        </label>
+        <label>Asset class
+          <select id="m-class">
+            <option value="equity">Equity</option>
+            <option value="debt">Debt</option>
+            <option value="gold">Gold</option>
+            <option value="cash">Cash</option>
+          </select>
+        </label>
+        <label>Value (₹)
+          <input type="number" id="m-value" min="1" step="100" placeholder="50000" required>
+        </label>
+        <button type="submit" style="margin:0;">+ Add</button>
+      </form>
+      <p class="muted" style="font-size:0.78rem;margin:8px 0 0;">Debt, gold, and cash can leave Symbol blank (or pick <code>GOLDBEES.NS</code> for gold).</p>
     </div>
   </div>
 

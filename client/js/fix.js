@@ -62,11 +62,14 @@
 
     const eqWeights = Object.entries(d.after_equity_weights || {});
     const weightsHtml = eqWeights.length
-      ? eqWeights.map(([sym, pct]) => `
-          <div class="bar-row">
+      ? eqWeights.map(([sym, pct]) => {
+          const tip = `${sym}\nTarget weight||${pct}% of equity\n~Min-variance optimized (caps applied)`;
+          return `
+          <div class="bar-row" data-tip="${escapeHtml(tip)}">
             <div class="bar-head"><span><strong>${escapeHtml(sym)}</strong></span><span>${pct}% of equity</span></div>
             <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, pct)}%;"></div></div>
-          </div>`).join("")
+          </div>`;
+        }).join("")
       : `<p class="muted">No equity allocation (target equity is 0%).</p>`;
 
     const scoreLine = d.no_equity_comparison

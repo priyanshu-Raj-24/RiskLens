@@ -1,18 +1,34 @@
 if (initShell("upload.html")) {
   const out = document.getElementById("result");
   const nextBtn = document.getElementById("next-btn");
+  const clearBtn = document.getElementById("clear-portfolio");
+  const dataList = document.getElementById("universe-list");
+  let universeSet = new Map();
+
+  // Fetch saved NSE universe for autocomplete (fails silently if offline)
+  fetch("/api/universe")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((u) => {
+      if (!u || !Array.isArray(u.symbols)) return;
+      dataList.innerHTML = u.symbols
+        .map((s) => `<option value="${escapeHtml(s.symbol)}">${escapeHtml(s.sector)} · ₹${s.price}</option>`)
+        .join("");
+      for (const s of u.symbols) universeSet.set(s.symbol, s);
+    })
+    .catch(() => {});
 
   function renderPortfolio(data, label, isNew = false) {
     if (!data || (data.errors && data.errors.length) || !data.holdings || !data.holdings.length) {
       invalidateFrom("upload");
       nextBtn.classList.add("disabled");
+      clearBtn.classList.add("hidden");
       refreshStepper("upload.html");
       const errs = (data && data.errors && data.errors.length)
         ? data.errors
-        : ["No valid holdings found in CSV."];
+        : ["No valid holdings found yet. Upload a CSV, load the sample, or add holdings manually."];
       out.innerHTML = `
-        <div class="banner bad">
-          <strong>Please fix these CSV row errors:</strong>
+        <div class="banner ${data && data.errors && data.errors.length ? "bad" : "info"}">
+          <strong>${data && data.errors && data.errors.length ? "Please fix these CSV row errors:" : "No holdings loaded"}</strong>
           <ul style="margin:6px 0 0;padding-left:20px;">
             ${errs.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}
           </ul>
@@ -28,6 +44,7 @@ if (initShell("upload.html")) {
     }
     sessionStorage.setItem("portfolio", JSON.stringify(data));
     nextBtn.classList.remove("disabled");
+    clearBtn.classList.remove("hidden");
     refreshStepper("upload.html");
 
     const totals = { equity: 0, debt: 0, gold: 0, cash: 0 };
@@ -47,27 +64,45 @@ if (initShell("upload.html")) {
           </div>`).join("")}
       </div>
       <div class="card">
-        <h2 style="margin-top:0;">Holdings preview</h2>
+        <h2 style="margin-top:0;">Holdings preview (editable)</h2>
         <table>
           <thead>
-            <tr><th>Symbol</th><th>Asset class</th><th class="num">Value (₹)</th><th class="num">Share</th></tr>
+            <tr><th>Symbol</th><th>Asset class</th><th class="num">Value (₹)</th><th class="num">Share</th><th class="num">Action</th></tr>
           </thead>
           <tbody>
-            ${data.holdings.map((h) => `
+            ${data.holdings.map((h, i) => `
               <tr>
-                <td>${escapeHtml(h.symbol || "—")}</td>
+                <td><strong>${escapeHtml(h.symbol || "—")}</strong></td>
                 <td style="text-transform:capitalize;">${escapeHtml(h.asset_class)}</td>
                 <td class="num">${fmtINR(h.value)}</td>
                 <td class="num">${((h.value / total) * 100).toFixed(1)}%</td>
+                <td class="num"><button type="button" class="danger" data-del="${i}">Remove</button></td>
               </tr>`).join("")}
           </tbody>
         </table>
       </div>`;
+
+    out.querySelectorAll("[data-del]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.del);
+        const cur = loadJSON("portfolio");
+        if (!cur) return;
+        const nextRows = cur.holdings.filter((_, i) => i !== idx);
+        if (!nextRows.length) {
+          renderPortfolio(null, "", true);
+          return;
+        }
+        renderPortfolio({
+          holdings: nextRows,
+          errors: [],
+          total: nextRows.reduce((s, x) => s + x.value, 0),
+        }, "edited", true);
+      });
+    });
   }
 
-  const existing = loadJSON("portfolio");
   if (hasPortfolio()) {
-    renderPortfolio(existing, "previously uploaded", false);
+    renderPortfolio(loadJSON("portfolio"), "previously loaded", false);
   }
 
   document.getElementById("file").addEventListener("change", async (e) => {
@@ -80,6 +115,7 @@ if (initShell("upload.html")) {
     } catch (err) {
       invalidateFrom("upload");
       nextBtn.classList.add("disabled");
+      clearBtn.classList.add("hidden");
       refreshStepper("upload.html");
       out.innerHTML = `<div class="banner bad">${escapeHtml(err.message)}</div>`;
     }
@@ -93,8 +129,43 @@ if (initShell("upload.html")) {
     } catch (err) {
       invalidateFrom("upload");
       nextBtn.classList.add("disabled");
+      clearBtn.classList.add("hidden");
       refreshStepper("upload.html");
       out.innerHTML = `<div class="banner bad">${escapeHtml(err.message)}</div>`;
     }
+  });
+
+  clearBtn.addEventListener("click", () => {
+    renderPortfolio(null, "", true);
+  });
+
+  document.getElementById("manual-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const sym = document.getElementById("m-symbol").value.trim().toUpperCase();
+    const kind = document.getElementById("m-class").value;
+    const val = Number(document.getElementById("m-value").value);
+    if (!Number.isFinite(val) || val <= 0) return;
+
+    if (kind === "equity") {
+      if (!sym) {
+        out.innerHTML = `<div class="banner bad">Enter a valid NSE symbol (e.g. HDFCBANK.NS) for equity.</div>`;
+        return;
+      }
+      if (universeSet.size > 0 && (!universeSet.has(sym) || sym === "GOLDBEES.NS")) {
+        out.innerHTML = `<div class="banner bad">Unknown stock symbol '${escapeHtml(sym)}'. Pick a symbol from the suggestions list.</div>`;
+        return;
+      }
+    }
+
+    const cur = loadJSON("portfolio");
+    const rows = cur && Array.isArray(cur.holdings) ? [...cur.holdings] : [];
+    rows.push({ symbol: sym, asset_class: kind, value: Math.round(val * 100) / 100 });
+    renderPortfolio({
+      holdings: rows,
+      errors: [],
+      total: rows.reduce((s, x) => s + x.value, 0),
+    }, "manual entry", true);
+    document.getElementById("m-symbol").value = "";
+    document.getElementById("m-value").value = "";
   });
 }
