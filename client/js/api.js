@@ -137,7 +137,157 @@ function refreshStepper(activeFile) {
   }).join("");
 }
 
+const RL_CHARTS = new Map();
+let RL_CHART_SEQ = 0;
+
+function registerChart(cfg) {
+  const id = `rl-chart-${++RL_CHART_SEQ}`;
+  RL_CHARTS.set(id, cfg);
+  return id;
+}
+
+function initGlobalTooltip() {
+  if (document.getElementById("rl-tooltip")) return;
+  const tip = document.createElement("div");
+  tip.id = "rl-tooltip";
+  tip.className = "rl-tooltip hidden";
+  document.body.appendChild(tip);
+
+  const renderTip = (raw) => {
+    const lines = String(raw || "").split("\n").filter(Boolean);
+    tip.innerHTML = lines.map((line, idx) => {
+      if (idx === 0) return `<div class="tt-title">${escapeHtml(line)}</div>`;
+      const sep = line.indexOf("||");
+      if (sep !== -1) {
+        return `<div class="tt-row"><span>${escapeHtml(line.slice(0, sep))}</span><strong>${escapeHtml(line.slice(sep + 2))}</strong></div>`;
+      }
+      if (line.startsWith("~")) {
+        return `<div class="tt-muted">${escapeHtml(line.slice(1))}</div>`;
+      }
+      return `<div class="tt-line">${escapeHtml(line)}</div>`;
+    }).join("");
+  };
+
+  const positionTip = (e) => {
+    const pad = 14;
+    const w = tip.offsetWidth || 220;
+    const h = tip.offsetHeight || 80;
+    let left = e.clientX + pad;
+    let top = e.clientY + pad;
+    if (left + w > window.innerWidth - 10) left = e.clientX - w - pad;
+    if (top + h > window.innerHeight - 10) top = e.clientY - h - pad;
+    tip.style.left = `${Math.max(8, left)}px`;
+    tip.style.top = `${Math.max(8, top)}px`;
+  };
+
+  let activeChartSvg = null;
+  const hideChartOverlay = (svg) => {
+    if (!svg) return;
+    const line = svg.querySelector(".rl-crosshair");
+    if (line) line.setAttribute("visibility", "hidden");
+    svg.querySelectorAll(".rl-snap-dot").forEach((d) => d.setAttribute("visibility", "hidden"));
+  };
+
+  document.addEventListener("pointermove", (e) => {
+    const svg = e.target && e.target.closest ? e.target.closest("svg[data-chart-id]") : null;
+    if (activeChartSvg && activeChartSvg !== svg) {
+      hideChartOverlay(activeChartSvg);
+      activeChartSvg = null;
+    }
+
+    if (svg) {
+      const cfg = RL_CHARTS.get(svg.getAttribute("data-chart-id"));
+      const rect = svg.getBoundingClientRect();
+      if (cfg && rect.width > 0 && rect.height > 0) {
+        activeChartSvg = svg;
+        const sx = ((e.clientX - rect.left) / rect.width) * cfg.W;
+        const sy = ((e.clientY - rect.top) / rect.height) * cfg.H;
+
+        if (cfg.type === "timeseries") {
+          const frac = Math.max(0, Math.min(1, (sx - cfg.P.l) / cfg.iw));
+          const idx = Math.round(frac * (cfg.dates.length - 1));
+          const cx = cfg.P.l + (idx / Math.max(1, cfg.dates.length - 1)) * cfg.iw;
+
+          const line = svg.querySelector(".rl-crosshair");
+          if (line) {
+            line.setAttribute("x1", cx.toFixed(1));
+            line.setAttribute("x2", cx.toFixed(1));
+            line.setAttribute("visibility", "visible");
+          }
+
+          const lines = [cfg.dates[idx]];
+          const dots = svg.querySelectorAll(".rl-snap-dot");
+          cfg.series.forEach((s, si) => {
+            const val = s.values[idx];
+            if (val === undefined || val === null) return;
+            const cy = cfg.yFn(val);
+            if (dots[si]) {
+              dots[si].setAttribute("cx", cx.toFixed(1));
+              dots[si].setAttribute("cy", cy.toFixed(1));
+              dots[si].setAttribute("visibility", "visible");
+            }
+            lines.push(`${s.label}||${cfg.fmt(val)}`);
+          });
+          if (cfg.note) lines.push(`~${cfg.note}`);
+
+          renderTip(lines.join("\n"));
+          tip.classList.remove("hidden");
+          positionTip(e);
+          return;
+        }
+
+        if (cfg.type === "frontier") {
+          let best = null;
+          let bestDist = Infinity;
+          for (const p of cfg.points) {
+            const d = Math.hypot(sx - p.cx, sy - p.cy);
+            if (d < bestDist) {
+              bestDist = d;
+              best = p;
+            }
+          }
+          if (best) {
+            const dot = svg.querySelector(".rl-snap-dot");
+            if (dot) {
+              dot.setAttribute("cx", best.cx.toFixed(1));
+              dot.setAttribute("cy", best.cy.toFixed(1));
+              dot.setAttribute("fill", best.color || "#14b8a6");
+              dot.setAttribute("visibility", "visible");
+            }
+            const lines = [
+              best.label,
+              `Volatility||${best.vol}%`,
+              `Historical return||${best.ret}%`,
+              "~In-sample only, not a forecast",
+            ];
+            renderTip(lines.join("\n"));
+            tip.classList.remove("hidden");
+            positionTip(e);
+            return;
+          }
+        }
+      }
+    }
+
+    const el = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
+    if (!el || !el.getAttribute("data-tip")) {
+      tip.classList.add("hidden");
+      return;
+    }
+    renderTip(el.getAttribute("data-tip"));
+    tip.classList.remove("hidden");
+    positionTip(e);
+  });
+
+  document.addEventListener("pointerleave", () => {
+    hideChartOverlay(activeChartSvg);
+    activeChartSvg = null;
+    tip.classList.add("hidden");
+  });
+}
+
 function initShell(activeFile) {
+  initGlobalTooltip();
   const blocked = firstIncompleteBefore(activeFile);
   if (blocked) {
     sessionStorage.setItem("gateMsg", blocked.message);
@@ -186,12 +336,12 @@ function renderDrawdownSVG(dates, seriesList) {
   for (let i = 0; i <= ticks; i++) {
     const val = (maxY / ticks) * i;
     const yy = y(val);
-    grid += `<line x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}" stroke="#e2e8f0" stroke-width="1"/>`;
-    grid += `<text x="${P.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#5b6778">${val === 0 ? "0%" : "-" + val.toFixed(0) + "%"}</text>`;
+    grid += `<line x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}" stroke="#1f2e4d" stroke-width="1"/>`;
+    grid += `<text x="${P.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#8fa1bf">${val === 0 ? "0%" : "-" + val.toFixed(0) + "%"}</text>`;
   }
 
   const xLabels = [0, Math.floor((n - 1) / 2), n - 1].map((idx) =>
-    `<text x="${x(idx)}" y="${H - 10}" text-anchor="${idx === 0 ? "start" : idx === n - 1 ? "end" : "middle"}" font-size="11" fill="#5b6778">${escapeHtml(dates[idx])}</text>`
+    `<text x="${x(idx)}" y="${H - 10}" text-anchor="${idx === 0 ? "start" : idx === n - 1 ? "end" : "middle"}" font-size="11" fill="#8fa1bf">${escapeHtml(dates[idx])}</text>`
   ).join("");
 
   const paths = valid.map((s) => {
@@ -206,11 +356,26 @@ function renderDrawdownSVG(dates, seriesList) {
     </span>`
   ).join("");
 
+  const chartId = registerChart({
+    type: "timeseries",
+    W, H, P, iw, dates,
+    series: valid,
+    yFn: y,
+    fmt: (v) => (v === 0 ? "0%" : `−${Number(v).toFixed(2)}%`),
+    note: "Peak-to-trough drawdown",
+  });
+  const snapDots = valid.map((s) =>
+    `<circle class="rl-snap-dot" r="5" fill="${s.color}" stroke="#080d1a" stroke-width="1.8" visibility="hidden"/>`
+  ).join("");
+
   return `
     <div style="margin-bottom:8px;">${legend}</div>
     <div class="chart-wrap">
-      <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="March 2020 drawdown chart">
+      <svg class="chart" viewBox="0 0 ${W} ${H}" data-chart-id="${chartId}" role="img" aria-label="March 2020 drawdown chart">
         ${grid}${paths}${xLabels}
+        <line class="rl-crosshair" y1="${P.t}" y2="${P.t + ih}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3" visibility="hidden"/>
+        ${snapDots}
+        <rect x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair;"/>
       </svg>
     </div>`;
 }
@@ -229,7 +394,8 @@ function renderAssetDonutSVG(assetMix, targetEquity) {
   let offset = 0;
   const arcs = items.filter((x) => x.pct > 0).map((x) => {
     const len = (x.pct / totalPct) * c;
-    const el = `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${x.color}" stroke-width="20" stroke-dasharray="${len.toFixed(2)} ${(c - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 70 70)" />`;
+    const tip = `${x.key.toUpperCase()}\nShare||${x.pct.toFixed(1)}%\nValue||${fmtINR(x.val)}`;
+    const el = `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${x.color}" stroke-width="20" stroke-dasharray="${len.toFixed(2)} ${(c - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 70 70)" data-tip="${escapeHtml(tip)}" />`;
     offset += len;
     return el;
   }).join("");
@@ -246,10 +412,10 @@ function renderAssetDonutSVG(assetMix, targetEquity) {
   return `
     <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;">
       <svg width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="Asset allocation donut chart">
-        <circle cx="70" cy="70" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="20"/>
+        <circle cx="70" cy="70" r="${r}" fill="none" stroke="#1f2e4d" stroke-width="20"/>
         ${arcs}
-        <text x="70" y="67" text-anchor="middle" font-size="11" fill="#5b6778">Target eq</text>
-        <text x="70" y="84" text-anchor="middle" font-size="15" font-weight="700" fill="#182230">${escapeHtml(targetEquity)}%</text>
+        <text x="70" y="67" text-anchor="middle" font-size="11" fill="#8fa1bf">Target eq</text>
+        <text x="70" y="84" text-anchor="middle" font-size="15" font-weight="700" fill="#f1f5f9">${escapeHtml(targetEquity)}%</text>
       </svg>
       <div style="flex:1;min-width:200px;">${legend}</div>
     </div>`;
@@ -273,29 +439,44 @@ function renderFrontierSVG(frontier) {
   for (let i = 0; i <= 4; i++) {
     const rv = minY + ((maxY - minY) / 4) * i;
     const yy = y(rv);
-    grid += `<line x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}" stroke="#e2e8f0" stroke-width="1"/>`;
-    grid += `<text x="${P.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#5b6778">${rv.toFixed(0)}%</text>`;
+    grid += `<line x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}" stroke="#1f2e4d" stroke-width="1"/>`;
+    grid += `<text x="${P.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#8fa1bf">${rv.toFixed(0)}%</text>`;
     const xv = minX + ((maxX - minX) / 4) * i;
     const xx = x(xv);
-    grid += `<text x="${xx}" y="${H - 18}" text-anchor="middle" font-size="11" fill="#5b6778">${xv.toFixed(0)}%</text>`;
+    grid += `<text x="${xx}" y="${H - 18}" text-anchor="middle" font-size="11" fill="#8fa1bf">${xv.toFixed(0)}%</text>`;
   }
 
   const curveD = frontier.curve.map((p, i) => `${i === 0 ? "M" : "L"}${x(p.vol).toFixed(1)},${y(p.ret).toFixed(1)}`).join(" ");
-  const dots = (frontier.markers || []).map((m) =>
-    `<g>
-      <circle cx="${x(m.vol).toFixed(1)}" cy="${y(m.ret).toFixed(1)}" r="6" fill="${m.color}" stroke="#fff" stroke-width="1.8"/>
-      <text x="${(x(m.vol) + 9).toFixed(1)}" y="${(y(m.ret) + 4).toFixed(1)}" font-size="11" font-weight="600" fill="${m.color}">${escapeHtml(m.label)} (${m.vol}%, ${m.ret}%)</text>
-    </g>`
-  ).join("");
+  const dots = (frontier.markers || []).map((m) => {
+    const tip = `${m.label}\nVolatility||${m.vol}%\nHistorical Return||${m.ret}%\n~In-sample only, not a forecast`;
+    return `<g>
+      <circle cx="${x(m.vol).toFixed(1)}" cy="${y(m.ret).toFixed(1)}" r="7" fill="${m.color}" stroke="#080d1a" stroke-width="1.8" data-tip="${escapeHtml(tip)}"/>
+      <text x="${(x(m.vol) + 10).toFixed(1)}" y="${(y(m.ret) + 4).toFixed(1)}" font-size="11" font-weight="600" fill="${m.color}">${escapeHtml(m.label)} (${m.vol}%, ${m.ret}%)</text>
+    </g>`;
+  }).join("");
+
+  const fPoints = [
+    ...frontier.curve.map((p) => ({
+      cx: x(p.vol), cy: y(p.ret), vol: p.vol, ret: p.ret,
+      label: "Efficient frontier point", color: "#14b8a6",
+    })),
+    ...(frontier.markers || []).map((m) => ({
+      cx: x(m.vol), cy: y(m.ret), vol: m.vol, ret: m.ret,
+      label: m.label, color: m.color,
+    })),
+  ];
+  const chartId = registerChart({ type: "frontier", W, H, P, iw, points: fPoints });
 
   return `
     <div class="chart-wrap">
-      <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Historical efficient frontier chart">
+      <svg class="chart" viewBox="0 0 ${W} ${H}" data-chart-id="${chartId}" role="img" aria-label="Historical efficient frontier chart">
         ${grid}
-        <path d="${curveD}" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>
+        <path d="${curveD}" fill="none" stroke="#14b8a6" stroke-width="2.6"/>
         ${dots}
-        <text x="${P.l + iw / 2}" y="${H - 2}" text-anchor="middle" font-size="11" fill="#5b6778">Annualized Volatility (%)</text>
-        <text x="14" y="${P.t + ih / 2}" text-anchor="middle" font-size="11" fill="#5b6778" transform="rotate(-90 14 ${P.t + ih / 2})">Annualized Return (%)</text>
+        <circle class="rl-snap-dot" r="7.5" fill="#14b8a6" stroke="#ffffff" stroke-width="2" visibility="hidden"/>
+        <text x="${P.l + iw / 2}" y="${H - 2}" text-anchor="middle" font-size="11" fill="#8fa1bf">Annualized Volatility (%)</text>
+        <text x="14" y="${P.t + ih / 2}" text-anchor="middle" font-size="11" fill="#8fa1bf" transform="rotate(-90 14 ${P.t + ih / 2})">Annualized Return (%)</text>
+        <rect x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair;"/>
       </svg>
     </div>`;
 }
@@ -318,11 +499,11 @@ function renderBacktestSVG(dates, seriesList) {
   for (let i = 0; i <= 4; i++) {
     const val = minY + ((maxY - minY) / 4) * i;
     const yy = y(val);
-    grid += `<line x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}" stroke="#e2e8f0" stroke-width="1"/>`;
-    grid += `<text x="${P.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#5b6778">₹${val.toFixed(0)}</text>`;
+    grid += `<line x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}" stroke="#1f2e4d" stroke-width="1"/>`;
+    grid += `<text x="${P.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#8fa1bf">₹${val.toFixed(0)}</text>`;
   }
   const xLabels = [0, Math.floor((n - 1) / 2), n - 1].map((idx) =>
-    `<text x="${x(idx)}" y="${H - 10}" text-anchor="${idx === 0 ? "start" : idx === n - 1 ? "end" : "middle"}" font-size="11" fill="#5b6778">${escapeHtml(dates[idx])}</text>`
+    `<text x="${x(idx)}" y="${H - 10}" text-anchor="${idx === 0 ? "start" : idx === n - 1 ? "end" : "middle"}" font-size="11" fill="#8fa1bf">${escapeHtml(dates[idx])}</text>`
   ).join("");
   const paths = valid.map((s) => {
     const d = s.values.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
@@ -335,11 +516,302 @@ function renderBacktestSVG(dates, seriesList) {
     </span>`
   ).join("");
 
+  const chartId = registerChart({
+    type: "timeseries",
+    W, H, P, iw, dates,
+    series: valid,
+    yFn: y,
+    fmt: (v) => `₹${Number(v).toFixed(2)}`,
+    note: "Out-of-sample ₹100 index",
+  });
+  const snapDots = valid.map((s) =>
+    `<circle class="rl-snap-dot" r="5" fill="${s.color}" stroke="#080d1a" stroke-width="1.8" visibility="hidden"/>`
+  ).join("");
+
   return `
     <div style="margin-bottom:8px;">${legend}</div>
     <div class="chart-wrap">
-      <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Walk-forward backtest growth of 100 chart">
+      <svg class="chart" viewBox="0 0 ${W} ${H}" data-chart-id="${chartId}" role="img" aria-label="Walk-forward backtest growth of 100 chart">
         ${grid}${paths}${xLabels}
+        <line class="rl-crosshair" y1="${P.t}" y2="${P.t + ih}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3" visibility="hidden"/>
+        ${snapDots}
+        <rect x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair;"/>
       </svg>
     </div>`;
+}
+
+
+// ---------- Original dark-quant SVG chart renderers (100% offline) ----------
+
+function renderRadarSVG(subscores, weightsUsed = {}, headlineScore = null) {
+  const axes = ["Risk fit", "Concentration", "Correlation", "Sector", "Crash fit"];
+  const cx = 165, cy = 150, R = 96;
+  const pt = (i, frac) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / axes.length;
+    return [cx + R * frac * Math.cos(a), cy + R * frac * Math.sin(a)];
+  };
+
+  // Combined hover tooltip showing ALL 5 sub-scores when hovering inside the pentagon
+  const headText = headlineScore === null || headlineScore === undefined
+    ? "Portfolio Health Radar"
+    : `Portfolio Health Radar (${headlineScore}/100)`;
+  const allTipLines = [headText];
+  for (const name of axes) {
+    const val = subscores?.[name];
+    const w = weightsUsed?.[name];
+    const wStr = w !== undefined ? ` (${w}% wt)` : "";
+    allTipLines.push(`${name}${wStr}||${val === undefined ? "n/a" : val + "/100"}`);
+  }
+  allTipLines.push("~Hover any dot for single-metric detail");
+  const allTip = allTipLines.join("\n");
+
+  let grid = "";
+  for (const level of [0.25, 0.5, 0.75, 1.0]) {
+    const poly = axes.map((_, i) => pt(i, level).map((v) => v.toFixed(1)).join(",")).join(" ");
+    grid += `<polygon points="${poly}" fill="none" stroke="#24324f" stroke-width="1"/>`;
+  }
+  const outerPoly = axes.map((_, i) => pt(i, 1).map((v) => v.toFixed(1)).join(",")).join(" ");
+
+  const spokes = axes.map((name, i) => {
+    const [x2, y2] = pt(i, 1);
+    const [lx, ly] = pt(i, 1.24);
+    const val = subscores?.[name];
+    const display = val === undefined ? "n/a" : `${val}`;
+    return `
+      <line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#24324f" stroke-width="1"/>
+      <text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#cbd5e1">${escapeHtml(name)}</text>
+      <text x="${lx.toFixed(1)}" y="${(ly + 11).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="${val === undefined ? "#64748b" : val >= 75 ? "#34d399" : val >= 45 ? "#fbbf24" : "#fb7185"}">${display}</text>`;
+  }).join("");
+
+  const dataPts = axes.map((name, i) => {
+    const v = subscores?.[name];
+    const frac = v === undefined ? 0 : Math.max(0.04, Math.min(1, Number(v) / 100));
+    return pt(i, frac);
+  });
+  const polyStr = dataPts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ");
+  const dots = dataPts.map((p, i) => {
+    const name = axes[i];
+    const val = subscores?.[name];
+    const w = weightsUsed?.[name];
+    const dotTip = `${name}\nScore||${val === undefined ? "not applicable" : val + "/100"}${w !== undefined ? `\nWeight||${w}%` : ""}\n~Move cursor inside pentagon for all 5`;
+    return `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="6" fill="#14b8a6" stroke="#080d1a" stroke-width="1.8" data-tip="${escapeHtml(dotTip)}"/>`;
+  }).join("");
+
+  return `
+    <svg viewBox="0 0 330 295" style="width:100%;max-width:340px;display:block;margin:0 auto;" role="img" aria-label="Five-axis portfolio health radar">
+      <polygon points="${outerPoly}" fill="transparent" data-tip="${escapeHtml(allTip)}"/>
+      ${grid}${spokes}
+      <polygon class="radar-pentagon" points="${polyStr}" fill="rgba(20,184,166,0.24)" stroke="#14b8a6" stroke-width="2.4" stroke-linejoin="round" data-tip="${escapeHtml(allTip)}"/>
+      ${dots}
+    </svg>`;
+}
+
+function renderHistorySVG(history, rangeKey = "ALL", showBench = true) {
+  if (!history || !history.available || !history.dates || history.dates.length < 2) {
+    return `<p class="muted">${escapeHtml(history?.reason || "Historical backcast unavailable.")}</p>`;
+  }
+  const counts = { "3M": 4, "6M": 7, "1Y": 13, "2Y": 25, "ALL": history.dates.length };
+  const take = Math.min(history.dates.length, counts[rangeKey] || history.dates.length);
+  const start = history.dates.length - take;
+  const dates = history.dates.slice(start);
+  const port = history.portfolio.slice(start);
+  const bench = history.benchmark.slice(start);
+
+  const vals = showBench ? [...port, ...bench] : port;
+  const minY = Math.floor(Math.min(...vals) * 0.96);
+  const maxY = Math.ceil(Math.max(...vals) * 1.03);
+  const W = 740, H = 240, P = { t: 18, r: 22, b: 32, l: 68 };
+  const iw = W - P.l - P.r, ih = H - P.t - P.b;
+  const n = dates.length;
+  const x = (i) => P.l + (i / (n - 1)) * iw;
+  const y = (v) => P.t + ih - ((v - minY) / (maxY - minY || 1)) * ih;
+
+  let grid = "";
+  for (let i = 0; i <= 4; i++) {
+    const val = minY + ((maxY - minY) / 4) * i;
+    const yy = y(val);
+    grid += `<line x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}" stroke="#1f2e4d" stroke-width="1"/>`;
+    grid += `<text x="${P.l - 8}" y="${yy + 4}" text-anchor="end" font-size="10.5" fill="#8fa1bf">${fmtINR(val)}</text>`;
+  }
+
+  const lineP = port.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const areaP = `${lineP} L${x(n - 1).toFixed(1)},${(P.t + ih).toFixed(1)} L${x(0).toFixed(1)},${(P.t + ih).toFixed(1)} Z`;
+  const lineB = bench.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const xLabels = [0, Math.floor((n - 1) / 2), n - 1].map((idx) =>
+    `<text x="${x(idx)}" y="${H - 9}" text-anchor="${idx === 0 ? "start" : idx === n - 1 ? "end" : "middle"}" font-size="10.5" fill="#8fa1bf">${escapeHtml(dates[idx].slice(0, 7))}</text>`
+  ).join("");
+
+  const pChg = ((port[port.length - 1] / port[0] - 1) * 100).toFixed(1);
+  const bChg = ((bench[bench.length - 1] / bench[0] - 1) * 100).toFixed(1);
+
+  const histSeries = [
+    { label: "Your mix", values: port, color: "#14b8a6" },
+    ...(showBench ? [{ label: "Nifty 50 ETF proxy", values: bench, color: "#38bdf8" }] : []),
+  ];
+  const chartId = registerChart({
+    type: "timeseries",
+    W, H, P, iw, dates,
+    series: histSeries,
+    yFn: y,
+    fmt: (v) => fmtINR(v),
+    note: "Backcast of current mix",
+  });
+  const snapDots = histSeries.map((s) =>
+    `<circle class="rl-snap-dot" r="5" fill="${s.color}" stroke="#080d1a" stroke-width="1.8" visibility="hidden"/>`
+  ).join("");
+
+  return `
+    <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:0.84rem;margin-bottom:8px;">
+      <span><span style="display:inline-block;width:12px;height:3px;background:#14b8a6;vertical-align:middle;margin-right:6px;"></span>Your mix (${Number(pChg) >= 0 ? "+" : ""}${pChg}%)</span>
+      ${showBench ? `<span><span style="display:inline-block;width:12px;height:3px;background:#38bdf8;vertical-align:middle;margin-right:6px;"></span>Nifty 50 ETF proxy (${Number(bChg) >= 0 ? "+" : ""}${bChg}%)</span>` : ""}
+    </div>
+    <div class="chart-wrap">
+      <svg class="chart" viewBox="0 0 ${W} ${H}" data-chart-id="${chartId}" role="img" aria-label="Portfolio historical backcast chart">
+        <defs>
+          <linearGradient id="rlArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.32"/>
+            <stop offset="100%" stop-color="#14b8a6" stop-opacity="0.01"/>
+          </linearGradient>
+        </defs>
+        ${grid}
+        <path d="${areaP}" fill="url(#rlArea)"/>
+        <path d="${lineP}" fill="none" stroke="#14b8a6" stroke-width="2.5"/>
+        ${showBench ? `<path d="${lineB}" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="4,3"/>` : ""}
+        ${xLabels}
+        <line class="rl-crosshair" y1="${P.t}" y2="${P.t + ih}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3" visibility="hidden"/>
+        ${snapDots}
+        <rect x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair;"/>
+      </svg>
+    </div>`;
+}
+
+function renderSankeySVG(flow) {
+  if (!flow || !flow.available || !flow.sectors || !flow.holdings) {
+    return `<p class="muted">${escapeHtml(flow?.reason || "Diversification flow unavailable.")}</p>`;
+  }
+  const palette = ["#14b8a6", "#38bdf8", "#a78bfa", "#34d399", "#fbbf24", "#fb7185", "#60a5fa", "#818cf8"];
+  const W = 780, H = 310;
+  const colX = [18, 285, 560];
+  const nodeW = 14;
+  const topPad = 24, availH = H - 48, gap = 7;
+
+  // Column 2: Sectors
+  const secTotal = flow.sectors.reduce((s, x) => s + x.pct, 0) || 100;
+  const secAvail = availH - gap * Math.max(0, flow.sectors.length - 1);
+  let sy = topPad;
+  const secMap = {};
+  const secNodes = flow.sectors.map((sec, i) => {
+    const h = Math.max(10, (sec.pct / secTotal) * secAvail);
+    const node = { ...sec, y: sy, h, color: palette[i % palette.length], outY: sy };
+    secMap[sec.name] = node;
+    sy += h + gap;
+    return node;
+  });
+
+  // Column 3: Holdings
+  const hTotal = flow.holdings.reduce((s, x) => s + x.pct, 0) || 100;
+  const hAvail = availH - gap * Math.max(0, flow.holdings.length - 1);
+  let hy = topPad;
+  const hNodes = flow.holdings.map((it) => {
+    const h = Math.max(9, (it.pct / hTotal) * hAvail);
+    const color = secMap[it.sector]?.color || "#64748b";
+    const node = { ...it, y: hy, h, color };
+    hy += h + gap;
+    return node;
+  });
+
+  // Column 1: Root Portfolio Equity
+  const rootH = availH;
+  let rootOut = topPad;
+
+  const leftRibbons = secNodes.map((sec) => {
+    const rh = (sec.pct / secTotal) * rootH;
+    const y0 = rootOut + rh / 2;
+    const y1 = sec.y + sec.h / 2;
+    rootOut += rh;
+    const tip = `Equity → ${sec.name}\nExposure||${sec.pct}%`;
+    return `<path d="M${colX[0] + nodeW},${y0.toFixed(1)} C${colX[0] + 140},${y0.toFixed(1)} ${colX[1] - 120},${y1.toFixed(1)} ${colX[1]},${y1.toFixed(1)}" fill="none" stroke="${sec.color}" stroke-opacity="0.38" stroke-width="${Math.max(2, rh).toFixed(1)}" data-tip="${escapeHtml(tip)}"/>`;
+  }).join("");
+
+  const rightRibbons = hNodes.map((hn) => {
+    const sec = secMap[hn.sector];
+    const rh = Math.max(2, (hn.pct / (sec?.pct || 1)) * (sec?.h || 10));
+    const y0 = (sec?.outY ?? topPad) + rh / 2;
+    if (sec) sec.outY += rh;
+    const y1 = hn.y + hn.h / 2;
+    const tip = `${hn.sector} → ${hn.symbol}\nLook-through||${hn.pct}%`;
+    return `<path d="M${colX[1] + nodeW},${y0.toFixed(1)} C${colX[1] + 130},${y0.toFixed(1)} ${colX[2] - 120},${y1.toFixed(1)} ${colX[2]},${y1.toFixed(1)}" fill="none" stroke="${hn.color}" stroke-opacity="0.38" stroke-width="${Math.max(2, Math.min(rh, hn.h)).toFixed(1)}" data-tip="${escapeHtml(tip)}"/>`;
+  }).join("");
+
+  const secRects = secNodes.map((s) =>
+    `<rect x="${colX[1]}" y="${s.y.toFixed(1)}" width="${nodeW}" height="${s.h.toFixed(1)}" rx="3" fill="${s.color}"/>
+     <text x="${colX[1] + nodeW + 7}" y="${(s.y + s.h / 2 + 4).toFixed(1)}" font-size="11" fill="#e2e8f0" font-weight="600">${escapeHtml(s.name)} (${s.pct}%)</text>`
+  ).join("");
+
+  const hRects = hNodes.map((hn) =>
+    `<rect x="${colX[2]}" y="${hn.y.toFixed(1)}" width="${nodeW}" height="${hn.h.toFixed(1)}" rx="3" fill="${hn.color}"/>
+     <text x="${colX[2] + nodeW + 7}" y="${(hn.y + hn.h / 2 + 4).toFixed(1)}" font-size="10.8" fill="#cbd5e1">${escapeHtml(hn.symbol.replace(".NS", ""))} (${hn.pct}%)</text>`
+  ).join("");
+
+  return `
+    <div class="chart-wrap">
+      <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diversification flow from equity to sectors to stocks">
+        <text x="${colX[0]}" y="14" font-size="10" fill="#8fa1bf" font-weight="700">EQUITY (100%)</text>
+        <text x="${colX[1]}" y="14" font-size="10" fill="#8fa1bf" font-weight="700">SECTORS</text>
+        <text x="${colX[2]}" y="14" font-size="10" fill="#8fa1bf" font-weight="700">TOP LOOK-THROUGH</text>
+        ${leftRibbons}${rightRibbons}
+        <rect x="${colX[0]}" y="${topPad}" width="${nodeW}" height="${rootH}" rx="4" fill="#14b8a6"/>
+        ${secRects}${hRects}
+      </svg>
+    </div>`;
+}
+
+function _corrBg(v) {
+  if (v >= 0.65) return { bg: "rgba(244, 63, 94, 0.72)", fg: "#fff" };
+  if (v >= 0.40) return { bg: "rgba(245, 158, 11, 0.58)", fg: "#fff" };
+  if (v >= 0.20) return { bg: "rgba(56, 189, 248, 0.30)", fg: "#e2e8f0" };
+  if (v >= 0.0) return { bg: "rgba(20, 184, 166, 0.34)", fg: "#e2e8f0" };
+  return { bg: "rgba(16, 185, 129, 0.55)", fg: "#ecfdf5" };
+}
+
+function renderCorrMatrixHTML(corr) {
+  if (!corr || !corr.available) {
+    return `<p class="muted">${escapeHtml(corr?.reason || "Correlation matrix unavailable.")}</p>`;
+  }
+  const syms = corr.symbols.map((s) => s.replace(".NS", ""));
+  const header = `<tr><th></th>${syms.map((s) => `<th>${escapeHtml(s)}</th>`).join("")}</tr>`;
+  const rows = corr.matrix.map((row, i) => `
+    <tr>
+      <th>${escapeHtml(syms[i])}</th>
+      ${row.map((val, j) => {
+        if (i === j) return `<td class="corr-cell" style="background:#1c2944;color:#64748b;">1.00</td>`;
+        const c = _corrBg(val);
+        const msg = val >= 0.5 ? "move closely together" : val >= 0.2 ? "move loosely together" : "good diversifiers";
+        const tip = `${syms[i]} ↔ ${syms[j]}\nCorrelation||${val.toFixed(2)}\n~${msg}`;
+        return `<td class="corr-cell" style="background:${c.bg};color:${c.fg};" data-tip="${escapeHtml(tip)}" data-pair="${escapeHtml(syms[i])} ↔ ${escapeHtml(syms[j])}: ${val.toFixed(2)} (${msg})">${val.toFixed(2)}</td>`;
+      }).join("")}
+    </tr>`).join("");
+
+  const pairBars = (list, tone, label) => list.map((p) => {
+    const tip = `${p.a.replace(".NS", "")} ↔ ${p.b.replace(".NS", "")}\nCorrelation||${p.corr.toFixed(2)}\n~${label}`;
+    return `
+    <div class="bar-row" data-tip="${escapeHtml(tip)}">
+      <div class="bar-head"><span>${escapeHtml(p.a.replace(".NS", ""))} ↔ ${escapeHtml(p.b.replace(".NS", ""))}</span><strong>${p.corr.toFixed(2)}</strong></div>
+      <div class="bar-track"><div class="bar-fill ${tone}" style="width:${Math.max(4, Math.min(100, Math.abs(p.corr) * 100))}%;"></div></div>
+    </div>`;
+  }).join("");
+
+  return `
+    <div class="split-2" style="margin-bottom:14px;">
+      <div>
+        <h3 style="margin-top:0;">Move together (overlap risk)</h3>
+        ${pairBars(corr.moves_together, "bad", "Higher correlation = less diversification")}
+      </div>
+      <div>
+        <h3 style="margin-top:0;">Move least together (diversifiers)</h3>
+        ${pairBars(corr.moves_least, "good", "Lower correlation = better diversification")}
+      </div>
+    </div>
+    <p id="corr-readout" class="muted" style="font-size:0.84rem;margin:4px 0 8px;">Hover any cell to inspect pairwise correlation (${corr.months} common months, Ledoit-Wolf shrinkage).</p>
+    <div class="corr-wrap"><table class="corr-table"><thead>${header}</thead><tbody>${rows}</tbody></table></div>`;
 }
