@@ -25,12 +25,15 @@
 html {
   scroll-behavior: smooth;
   background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
 }
 
 body {
   margin: 0;
   padding: 0;
   min-height: 100vh;
+  min-height: 100svh;
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--text);
   background:
@@ -40,6 +43,12 @@ body {
     var(--bg);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+a, button, input[type="range"] {
+  touch-action: manipulation;
 }
 
 body.cursor-fx-on,
@@ -53,11 +62,12 @@ body.cursor-fx-on input[type="range"] {
 #bg-canvas {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.78;
+  opacity: 0.72;
+  transform: translateZ(0);
 }
 
 .bg-grid {
@@ -66,8 +76,8 @@ body.cursor-fx-on input[type="range"] {
   pointer-events: none;
   z-index: 1;
   background-image:
-    linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+    linear-gradient(rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.035) 1px, transparent 1px);
   background-size: 56px 56px;
   mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
@@ -80,21 +90,23 @@ body.cursor-fx-on input[type="range"] {
   pointer-events: none;
   z-index: 2;
   background: radial-gradient(
-    460px circle at var(--mx) var(--my),
-    rgba(20, 184, 166, 0.14),
-    rgba(56, 189, 248, 0.07) 36%,
-    transparent 70%
+    420px circle at var(--mx) var(--my),
+    rgba(20, 184, 166, 0.13),
+    rgba(56, 189, 248, 0.06) 36%,
+    transparent 68%
   );
-  transition: opacity 0.25s ease;
+  transition: opacity 0.2s ease;
+  will-change: opacity;
 }
 
 #cursor-trail-canvas {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 9990;
+  transform: translateZ(0);
 }
 
 .cursor-dot,
@@ -269,12 +281,13 @@ body.cursor-fx-off #cursor-trail-canvas {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 4vw;
-  background: rgba(5, 9, 17, 0.76);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) max(4vw, env(safe-area-inset-right)) 12px max(4vw, env(safe-area-inset-left));
+  background: rgba(5, 9, 17, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border-bottom: 1px solid rgba(43, 62, 102, 0.45);
+  transform: translateZ(0);
 }
 
 .brand {
@@ -373,16 +386,16 @@ main {
   position: relative;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 78px 4vw;
+  padding: 68px max(4vw, env(safe-area-inset-left));
 }
 
 .hero {
-  min-height: calc(100vh - 66px);
+  min-height: calc(100svh - 62px);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding-top: 34px;
-  padding-bottom: 34px;
+  padding-top: 28px;
+  padding-bottom: 28px;
 }
 
 .hero-grid {
@@ -514,8 +527,7 @@ main {
   padding: 13px 15px;
   border-radius: 12px;
   border: 1px solid var(--border);
-  background: rgba(13, 21, 39, 0.65);
-  backdrop-filter: blur(8px);
+  background: rgba(13, 21, 39, 0.86);
 }
 
 .mini-stat .num {
@@ -532,18 +544,17 @@ main {
   margin-top: 2px;
 }
 
-/* ---------- Glass Spotlight Cards ---------- */
+/* ---------- Glass Spotlight Cards (GPU-light, no stacked blur thrash) ---------- */
 .glass-card {
   position: relative;
   border-radius: 18px;
   border: 1px solid var(--border);
-  background: linear-gradient(170deg, rgba(18, 29, 53, 0.8), rgba(10, 17, 33, 0.92));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: linear-gradient(170deg, rgba(18, 29, 53, 0.92), rgba(9, 15, 30, 0.96));
   padding: 20px 22px;
-  box-shadow: 0 22px 60px rgba(2, 6, 23, 0.55);
+  box-shadow: 0 14px 36px rgba(2, 6, 23, 0.48);
   overflow: hidden;
-  transition: border-color 0.22s ease, transform 0.22s ease;
+  contain: layout style;
+  transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
 .glass-card::before {
@@ -685,11 +696,11 @@ main {
   padding: 9px 13px;
   border-radius: 12px;
   border: 1px solid rgba(45, 212, 191, 0.38);
-  background: rgba(7, 12, 24, 0.9);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 14px 30px rgba(2, 6, 23, 0.65);
+  background: rgba(7, 12, 24, 0.94);
+  box-shadow: 0 12px 26px rgba(2, 6, 23, 0.6);
   font-size: 0.74rem;
   animation: floatY 5.5s ease-in-out infinite;
+  will-change: transform;
   pointer-events: none;
 }
 
@@ -700,8 +711,8 @@ main {
 .float-chip span { color: var(--muted); font-size: 0.68rem; }
 
 @keyframes floatY {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -8px, 0); }
 }
 
 @media (max-width: 1120px) {
@@ -758,13 +769,13 @@ main {
   z-index: 6;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
-  background: rgba(8, 14, 28, 0.72);
-  backdrop-filter: blur(8px);
-  padding: 18px 0;
+  background: rgba(8, 14, 28, 0.9);
+  padding: 16px 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  contain: layout paint style;
 }
 
 .marquee-band::before,
@@ -773,7 +784,7 @@ main {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 90px;
+  width: 64px;
   z-index: 3;
   pointer-events: none;
 }
@@ -784,26 +795,29 @@ main {
 .marquee-row {
   display: flex;
   width: max-content;
-  gap: 14px;
-  animation: scrollLeft 38s linear infinite;
+  gap: 12px;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  animation: scrollLeft 42s linear infinite;
 }
 
 .marquee-row.reverse {
-  animation: scrollRight 42s linear infinite;
+  animation: scrollRight 46s linear infinite;
 }
 
+.marquee-band.is-paused .marquee-row,
 .marquee-band:hover .marquee-row {
   animation-play-state: paused;
 }
 
 @keyframes scrollLeft {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
 }
 
 @keyframes scrollRight {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
+  from { transform: translate3d(-50%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
 }
 
 .ticker-pill {
@@ -1129,3 +1143,45 @@ svg.dash-svg {
 .neg { color: var(--bad); }
 .warn-txt { color: var(--warn); }
 .teal { color: #5eead4; }
+
+/* ---------- Cross-Device Smoothness (Android, iOS & Reduced Motion) ---------- */
+@media (max-width: 780px) {
+  .dash-nav {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(5, 9, 17, 0.96);
+  }
+  .section { padding: 48px 16px; }
+  .hero { padding-top: 22px; padding-bottom: 24px; }
+  .hero-title { font-size: clamp(1.95rem, 8.2vw, 2.6rem); }
+  .hero-desc { font-size: 0.95rem; }
+  .cta-primary { width: 100%; justify-content: center; min-height: 52px; }
+  .cta-wrap { width: 100%; align-items: stretch; }
+  .glass-card { padding: 16px 15px; border-radius: 15px; }
+  .sim-card { padding: 18px 15px; }
+  .slider-wrap { min-width: 0; }
+  .fx-toggle { display: none; }
+  .dash-tooltip { display: none !important; }
+  .chart-head { flex-direction: column; align-items: flex-start; }
+  .scroll-cue { margin-top: 22px; text-align: center; }
+  .marquee-band::before, .marquee-band::after { width: 32px; }
+  .ticker-pill { padding: 7px 11px; gap: 9px; }
+  input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; }
+  .dash-footer { padding: 20px 16px max(28px, env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .marquee-row, .float-chip, .pulse-dot, .mouse-wheel, .beam-dash, .cta-primary::before {
+    animation: none !important;
+  }
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .draw-line {
+    stroke-dashoffset: 0 !important;
+    transition: none !important;
+  }
+}
