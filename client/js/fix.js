@@ -82,24 +82,45 @@
       exportBtn.onclick = () => downloadTradePlanCSV(d, profile);
     }
 
+    const scoreCompareHtml = d.no_equity_comparison
+      ? `<div class="banner info" style="margin:0;">Risk fit: <strong>${d.before.subscores["Risk fit"]} → ${d.after.subscores["Risk fit"]}</strong> · Crash fit: <strong>${d.before.subscores["Crash fit"] ?? "n/a"} → ${d.after.subscores["Crash fit"] ?? "n/a"}</strong></div>`
+      : `<div class="score-compare">
+           <div style="text-align:center;">${renderScoreRingSVG(d.before.score, "Before Score", 104)}<div class="muted" style="font-size:0.75rem;margin-top:2px;">Before</div></div>
+           <div class="score-arrow">→</div>
+           <div style="text-align:center;">${renderScoreRingSVG(d.after.score, "After Score", 104)}<div class="muted" style="font-size:0.75rem;margin-top:2px;">After fix</div></div>
+         </div>`;
+
     out.innerHTML = `
       ${noteBanner}
       ${relaxedBanner}
       ${step3Banner}
       ${toleranceBanner}
 
-      <div class="banner info">
-        <strong>Summary:</strong> March 2020 fall ${fmtPct(d.before.fall, "not enough data")} → ${fmtPct(d.after.fall, "not enough data")} · ${scoreLine}
+      <div class="bento-hero" style="margin-bottom:16px;">
+        <div class="card" style="margin:0;display:flex;flex-direction:column;justify-content:center;align-items:center;">
+          <div class="label" style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:8px;">Health Score Impact</div>
+          ${scoreCompareHtml}
+        </div>
+        <div class="card" style="margin:0;">
+          <h2>Rupee Changes by Asset Class</h2>
+          <div class="grid">${assetCards}</div>
+          <div class="rl-snap-row" style="margin-top:14px;font-size:0.86rem;">
+            <span>March 2020 crash replay</span>
+            <strong>${fmtPct(d.before.fall, "not enough data")} → ${fmtPct(d.after.fall, "not enough data")}</strong>
+          </div>
+        </div>
       </div>
 
-      <h2 style="margin-top:8px;">Rupee changes by asset class</h2>
-      <div class="grid">${assetCards}</div>
-
-      <h2>Rupee buy / sell plan</h2>
-      ${tradesTable}
-
-      <h2>Optimized equity weights (sums to 100%)</h2>
-      ${weightsHtml}
+      <div class="bento-2">
+        <div class="card">
+          <h2>Rupee Buy / Sell Plan</h2>
+          ${tradesTable}
+        </div>
+        <div class="card">
+          <h2>Optimized Equity Weights (100%)</h2>
+          ${weightsHtml}
+        </div>
+      </div>
 
       <p class="meta-foot">
         Source: ${escapeHtml(d.data_source)} adjusted prices as of ${escapeHtml(d.as_of)} · ETF constituents as of ${escapeHtml(d.etf_as_of)}.

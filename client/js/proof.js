@@ -81,72 +81,78 @@
 
     out.innerHTML = `
       ${noteBanner}
-      <div class="banner info" style="font-size:1rem;"><strong>${escapeHtml(d.march_2020_text)}</strong></div>
+      <div class="banner info" style="font-size:0.98rem;"><strong>${escapeHtml(d.march_2020_text)}</strong></div>
       ${toleranceBanner}
       ${scoreNote}
       ${noEqNote}
 
       ${splitCards}
 
-      <h2>March 2020 drawdown replay (1 Jan – 31 Mar 2020)</h2>
-      ${svgChart}
-
-      <h2>Side-by-side comparison</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Metric</th>
-            <th class="num">Before</th>
-            <th class="num">Target equity, current mix</th>
-            <th class="num">After</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>March 2020 fall</strong></td>
-            <td class="num">${fmtPct(d.before.fall, "not enough data")}</td>
-            <td class="num">${fmtPct(d.middle.fall, "not enough data")}</td>
-            <td class="num">${fmtPct(d.after.fall, "not enough data")}</td>
-          </tr>
-          <tr>
-            <td>March 2020 coverage</td>
-            <td class="num">${d.before.crash_coverage}%</td>
-            <td class="num">${d.middle.crash_coverage}%</td>
-            <td class="num">${d.after.crash_coverage}%</td>
-          </tr>
-          <tr>
-            <td>Equity share</td>
-            <td class="num">${d.stats.before.equity_share}%</td>
-            <td class="num">${d.stats.middle.equity_share}%</td>
-            <td class="num">${d.stats.after.equity_share}%</td>
-          </tr>
-          <tr>
-            <td>Volatility (annualized)</td>
-            <td class="num">${fmtVol("before")}</td>
-            <td class="num">${fmtVol("middle")}</td>
-            <td class="num">${fmtVol("after")}</td>
-          </tr>
-          <tr>
-            <td>Largest look-through stock</td>
-            <td class="num">${d.stats.before.largest}%</td>
-            <td class="num">${d.stats.middle.largest}%</td>
-            <td class="num">${d.stats.after.largest}%</td>
-          </tr>
-          <tr>
-            <td><strong>Health score</strong></td>
-            <td class="num"><strong>${fmtScore("before")}</strong></td>
-            <td class="num"><strong>${fmtScore("middle")}</strong></td>
-            <td class="num"><strong>${fmtScore("after")}</strong></td>
-          </tr>
-          ${compareSub.map((k) => `
-            <tr>
-              <td class="muted">${escapeHtml(k)} sub-score</td>
-              <td class="num">${d.before.subscores[k] ?? "not applicable"}</td>
-              <td class="num">${d.middle.subscores[k] ?? "not applicable"}</td>
-              <td class="num">${d.after.subscores[k] ?? "not applicable"}</td>
-            </tr>`).join("")}
-        </tbody>
-      </table>
+      <div class="bento-2">
+        <div class="card">
+          <h2>March 2020 Drawdown Replay</h2>
+          <p class="muted" style="margin-top:0;font-size:0.8rem;">1 Jan – 31 Mar 2020 peak-to-trough fall. Hover for exact daily figures.</p>
+          ${svgChart}
+        </div>
+        <div class="card">
+          <h2>Side-by-Side Comparison</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th class="num">Before</th>
+                <th class="num">Target eq, same mix</th>
+                <th class="num">After</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>March 2020 fall</strong></td>
+                <td class="num">${fmtPct(d.before.fall, "not enough data")}</td>
+                <td class="num">${fmtPct(d.middle.fall, "not enough data")}</td>
+                <td class="num">${fmtPct(d.after.fall, "not enough data")}</td>
+              </tr>
+              <tr>
+                <td>Coverage</td>
+                <td class="num">${d.before.crash_coverage}%</td>
+                <td class="num">${d.middle.crash_coverage}%</td>
+                <td class="num">${d.after.crash_coverage}%</td>
+              </tr>
+              <tr>
+                <td>Equity share</td>
+                <td class="num">${d.stats.before.equity_share}%</td>
+                <td class="num">${d.stats.middle.equity_share}%</td>
+                <td class="num">${d.stats.after.equity_share}%</td>
+              </tr>
+              <tr>
+                <td>Volatility (ann.)</td>
+                <td class="num">${fmtVol("before")}</td>
+                <td class="num">${fmtVol("middle")}</td>
+                <td class="num">${fmtVol("after")}</td>
+              </tr>
+              <tr>
+                <td>Largest stock</td>
+                <td class="num">${d.stats.before.largest}%</td>
+                <td class="num">${d.stats.middle.largest}%</td>
+                <td class="num">${d.stats.after.largest}%</td>
+              </tr>
+              <tr>
+                <td><strong>Health score</strong></td>
+                <td class="num"><strong>${fmtScore("before")}</strong></td>
+                <td class="num"><strong>${fmtScore("middle")}</strong></td>
+                <td class="num"><strong>${fmtScore("after")}</strong></td>
+              </tr>
+              ${compareSub.map((k) => `
+                <tr>
+                  <td class="muted">${escapeHtml(k)}</td>
+                  <td class="num">${d.before.subscores[k] ?? "n/a"}</td>
+                  <td class="num">${d.middle.subscores[k] ?? "n/a"}</td>
+                  <td class="num">${d.after.subscores[k] ?? "n/a"}</td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       <p class="meta-foot">
         Source: ${escapeHtml(d.data_source)} adjusted prices as of ${escapeHtml(d.as_of)} · ETF constituents as of ${escapeHtml(d.etf_as_of)} · Benchmark proxy: ${escapeHtml(d.benchmark?.label || "NIFTYBEES.NS")}.
@@ -184,13 +190,15 @@
       : `<p class="muted">${escapeHtml(fr?.reason || "Efficient frontier unavailable.")}</p>`;
 
     analyticsWrap.innerHTML = `
-      <div class="card">
-        <h2 style="margin-top:0;">Walk-forward out-of-sample backtest</h2>
-        ${btHtml}
-      </div>
-      <div class="card">
-        <h2 style="margin-top:0;">Efficient frontier (equity universe)</h2>
-        ${frHtml}
+      <div class="bento-2">
+        <div class="card">
+          <h2>Walk-Forward Out-of-Sample Backtest</h2>
+          ${btHtml}
+        </div>
+        <div class="card">
+          <h2>Efficient Frontier (Equity Universe)</h2>
+          ${frHtml}
+        </div>
       </div>`;
   } catch (err) {
     analyticsWrap.innerHTML = `<div class="banner warn">Advanced analytics unavailable: ${escapeHtml(err.message)}</div>`;

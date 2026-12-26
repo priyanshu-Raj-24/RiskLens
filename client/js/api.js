@@ -1,9 +1,9 @@
 const STEPS = [
-  ["index.html", "1. Profile"],
-  ["upload.html", "2. Upload"],
-  ["health.html", "3. Health"],
-  ["fix.html", "4. Fix"],
-  ["proof.html", "5. Proof"],
+  ["index.html", "Risk Profile", "13 questions & cash"],
+  ["upload.html", "Holdings", "CSV or manual builder"],
+  ["health.html", "Health Check", "Score, radar & risk"],
+  ["fix.html", "Rebalance Plan", "Rupee trades & AI note"],
+  ["proof.html", "Proof & Backtest", "March 2020 & frontier"],
 ];
 
 function escapeHtml(s) {
@@ -119,22 +119,38 @@ function invalidateFrom(stage) {
   }
 }
 
+function refreshSnapshot() {
+  const box = document.getElementById("rl-snapshot-body");
+  if (!box) return;
+  const p = loadJSON("profile");
+  const port = loadJSON("portfolio");
+  const cash = sessionStorage.getItem("cash");
+  box.innerHTML = `
+    <div class="rl-snap-row"><span>Profile</span><strong>${p ? escapeHtml(p.profile) : "—"}</strong></div>
+    <div class="rl-snap-row"><span>Target equity</span><strong>${p ? `${p.target_equity}%` : "—"}</strong></div>
+    <div class="rl-snap-row"><span>Portfolio</span><strong>${port && port.total ? fmtINR(port.total) : "—"}</strong></div>
+    <div class="rl-snap-row"><span>Emergency cash</span><strong>${cash !== null && cash !== "" ? fmtINR(cash) : "—"}</strong></div>`;
+}
+
 function refreshStepper(activeFile) {
   const nav = document.querySelector("nav.stepper");
   if (!nav) return;
   const activeIdx = STEPS.findIndex(([href]) => href === activeFile);
-  nav.innerHTML = STEPS.map(([href, label], i) => {
+  nav.innerHTML = STEPS.map(([href, label, desc], i) => {
     const done = isStepComplete(href);
+    const dot = done ? "✓" : String(i + 1);
+    const inner = `<span class="step-dot">${dot}</span><span class="step-meta"><span class="step-title">${label}</span><span class="step-desc">${desc || ""}</span></span>`;
     if (i === activeIdx) {
-      return `<span class="step active" aria-current="step">${label}</span>`;
+      return `<span class="step active" aria-current="step">${inner}</span>`;
     }
-    // Allow clicking only backward to earlier completed steps; never move forward via the top bar
+    // Allow clicking only backward to earlier completed steps; never move forward via the top/side bar
     if (i < activeIdx) {
-      return `<a href="${href}" class="${done ? "done" : ""}">${label}</a>`;
+      return `<a href="${href}" class="${done ? "done" : ""}">${inner}</a>`;
     }
     const cls = done ? "step done-locked" : "step locked";
-    return `<span class="${cls}" aria-disabled="true" title="Use the button below to move forward">${label}</span>`;
+    return `<span class="${cls}" aria-disabled="true" title="Use the button below to move forward">${inner}</span>`;
   }).join("");
+  refreshSnapshot();
 }
 
 const RL_CHARTS = new Map();
@@ -298,15 +314,41 @@ function initShell(activeFile) {
   const gateMsg = sessionStorage.getItem("gateMsg");
   if (gateMsg) sessionStorage.removeItem("gateMsg");
 
+  const stepIdx = STEPS.findIndex(([href]) => href === activeFile);
+  const currentLabel = stepIdx >= 0 ? STEPS[stepIdx][1] : "Workspace";
   const top = document.getElementById("shell-top");
   if (top) {
     top.innerHTML = `
-      <header class="brand">
-        <a class="logo" href="index.html">RiskLens · Portfolio Health Check</a>
-        <span class="tagline">Every number comes from tested code; AI only explains it.</span>
-      </header>
-      <nav class="stepper" aria-label="Demo steps"></nav>
-      ${gateMsg ? `<div class="banner warn" id="gate-banner">${escapeHtml(gateMsg)}</div>` : ""}`;
+      <aside class="rl-sidebar" aria-label="RiskLens navigation">
+        <a class="rl-brand" href="dashboard.html">
+          <span class="rl-brand-mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#03211e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 17l5-5 4 4 7-8"/>
+              <circle cx="20" cy="8" r="1.5" fill="#03211e"/>
+            </svg>
+          </span>
+          <span class="rl-brand-text">
+            <span class="rl-brand-name">RiskLens</span>
+            <span class="rl-brand-sub">Portfolio Terminal</span>
+          </span>
+        </a>
+        <div class="rl-rail-label">Workflow</div>
+        <nav class="stepper" aria-label="Demo steps"></nav>
+        <div class="rl-snapshot">
+          <div class="rl-snapshot-title">Session Snapshot</div>
+          <div id="rl-snapshot-body"></div>
+        </div>
+      </aside>
+      <div class="rl-topbar">
+        <div class="rl-topbar-left">
+          <span>RiskLens</span><span>/</span><strong>Step ${stepIdx + 1}: ${escapeHtml(currentLabel)}</strong>
+        </div>
+        <div class="rl-topbar-chips">
+          <span class="rl-chip"><span class="dot"></span>Offline Ready</span>
+          <span class="rl-chip">NSE Saved Data</span>
+        </div>
+      </div>
+      ${gateMsg ? `<div id="gate-banner-wrap"><div class="banner warn" id="gate-banner">${escapeHtml(gateMsg)}</div></div>` : ""}`;
     refreshStepper(activeFile);
   }
   const foot = document.getElementById("shell-foot");
@@ -814,4 +856,22 @@ function renderCorrMatrixHTML(corr) {
     </div>
     <p id="corr-readout" class="muted" style="font-size:0.84rem;margin:4px 0 8px;">Hover any cell to inspect pairwise correlation (${corr.months} common months, Ledoit-Wolf shrinkage).</p>
     <div class="corr-wrap"><table class="corr-table"><thead>${header}</thead><tbody>${rows}</tbody></table></div>`;
+}
+
+
+function renderScoreRingSVG(score, label = "Health Score", size = 132) {
+  const valid = score !== null && score !== undefined && !Number.isNaN(Number(score));
+  const val = valid ? Math.max(0, Math.min(100, Number(score))) : 0;
+  const r = 46;
+  const c = 2 * Math.PI * r;
+  const dash = (val / 100) * c;
+  const color = !valid ? "#64748b" : val >= 75 ? "#34d399" : val >= 45 ? "#fbbf24" : "#fb7185";
+  const tip = `${label}\nScore||${valid ? val + " / 100" : "not applicable"}\n~Weighted sum of active sub-scores`;
+  return `
+    <svg width="${size}" height="${size}" viewBox="0 0 120 120" data-tip="${escapeHtml(tip)}" role="img" aria-label="${escapeHtml(label)} gauge">
+      <circle cx="60" cy="60" r="${r}" fill="none" stroke="#1a2742" stroke-width="11"/>
+      ${valid ? `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${color}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${(c - dash).toFixed(1)}" transform="rotate(-90 60 60)"/>` : ""}
+      <text x="60" y="58" text-anchor="middle" font-size="25" font-weight="800" fill="${color}">${valid ? val : "n/a"}</text>
+      <text x="60" y="75" text-anchor="middle" font-size="9.5" font-weight="600" fill="#7f92b2">${valid ? "OUT OF 100" : "NO EQUITY"}</text>
+    </svg>`;
 }

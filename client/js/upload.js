@@ -73,7 +73,7 @@ if (initShell("upload.html")) {
             ${data.holdings.map((h, i) => `
               <tr>
                 <td><strong>${escapeHtml(h.symbol || "—")}</strong></td>
-                <td style="text-transform:capitalize;">${escapeHtml(h.asset_class)}</td>
+                <td><span class="badge ${escapeHtml(h.asset_class)}">${escapeHtml(h.asset_class)}</span></td>
                 <td class="num">${fmtINR(h.value)}</td>
                 <td class="num">${((h.value / total) * 100).toFixed(1)}%</td>
                 <td class="num"><button type="button" class="danger" data-del="${i}">Remove</button></td>

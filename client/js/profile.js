@@ -19,7 +19,7 @@ const Q = [
 function renderSelect(i) {
   const [q, opts] = Q[i];
   return `
-    <label>${i + 1}. ${escapeHtml(q)}
+    <label><span class="q-num">${i + 1}</span>${escapeHtml(q)}
       <select name="q${i}" required>
         <option value="">Choose</option>
         ${opts.split("|").map((o, v) => `<option value="${v}">${escapeHtml(o)}</option>`).join("")}
@@ -41,32 +41,48 @@ function renderProfileResult(p, cashVal) {
 
   out.innerHTML = `
     <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div>
+          <span class="badge good">Profile ready</span>
+          <h2 style="margin:6px 0 2px;font-size:1.45rem;">${escapeHtml(p.profile)}</h2>
+          <span class="muted" style="font-size:0.82rem;">Target equity ${p.target_equity}% (default ${p.profile_equity}%)</span>
+        </div>
+        ${renderScoreRingSVG(p.score, `${p.profile} Risk Score`, 112)}
+      </div>
+
       ${forcedBanner}
       ${capBanner}
-      <div class="grid">
-        <div class="kpi">
-          <div class="label">Risk profile</div>
-          <div class="value">${escapeHtml(p.profile)}</div>
-          <div class="sub">Score: ${p.score} / 100 (lower of both)</div>
+
+      <div class="dual-score">
+        <div class="bar-row" data-tip="${escapeHtml(`Capacity score\nScore||${p.capacity}/100\n~Q1–Q7 financial ability to take risk`)}">
+          <div class="bar-head"><span>Capacity (Q1–Q7)</span><strong>${p.capacity} / 100</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${p.capacity}%;"></div></div>
         </div>
-        <div class="kpi">
-          <div class="label">Capacity / Willingness</div>
-          <div class="value">${p.capacity} / ${p.willingness}</div>
-          <div class="sub">Out of 100 each</div>
+        <div class="bar-row" style="margin-bottom:0;" data-tip="${escapeHtml(`Willingness score\nScore||${p.willingness}/100\n~Q8–Q13 comfort with volatility`)}">
+          <div class="bar-head"><span>Willingness (Q8–Q13)</span><strong>${p.willingness} / 100</strong></div>
+          <div class="bar-track"><div class="bar-fill good" style="width:${p.willingness}%;"></div></div>
         </div>
+      </div>
+
+      <div class="grid" style="grid-template-columns:1fr 1fr;">
         <div class="kpi">
-          <div class="label">Target equity share</div>
-          <div class="value">${p.target_equity}%</div>
+          <div class="label">Target equity</div>
+          <div class="value" style="color:var(--primary);">${p.target_equity}%</div>
           <div class="sub">Profile default: ${p.profile_equity}%</div>
         </div>
         <div class="kpi">
           <div class="label">Fall tolerated</div>
           <div class="value">${p.tolerance}%</div>
-          <div class="sub">Emergency cash: ${fmtINR(cashVal)}</div>
+          <div class="sub">1-year max loss</div>
         </div>
       </div>
-      <div class="actions">
-        <a class="btn" href="upload.html">Continue to upload →</a>
+
+      <div class="rl-snap-row" style="margin-top:12px;font-size:0.85rem;">
+        <span>Emergency cash set aside</span><strong>${fmtINR(cashVal)}</strong>
+      </div>
+
+      <div class="actions" style="margin-top:16px;">
+        <a class="btn" style="width:100%;" href="upload.html">Continue to Holdings →</a>
       </div>
     </div>`;
 }
