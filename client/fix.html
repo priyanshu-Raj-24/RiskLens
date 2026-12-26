@@ -3,31 +3,48 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RiskLens — Rebalance Plan</title>
+  <title>RiskLens — Risk Analysis &amp; Analyst Consensus</title>
   <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/fix.css">
 </head>
 <body>
   <div id="shell-top"></div>
   <main>
-    <h1>Rebalance Action Plan</h1>
-    <p class="subtitle">Capped minimum-variance optimization using Ledoit-Wolf shrinkage covariance. Zero expected-return forecasting is used.</p>
+    <h1>Risk Model &amp; Analyst Consensus</h1>
+    <p class="subtitle">Pure analytical comparison using capped minimum-variance math (Ledoit-Wolf shrinkage covariance) alongside external market analyst consensus. Zero buy/sell advice is issued — final decisions rest solely with the portfolio manager.</p>
+
+    <div class="banner info">
+      <strong>Analysis Tool Only (No Investment Advice):</strong> RiskLens is not a SEBI-registered Investment Adviser or Research Analyst. It does not recommend buying, selling, or holding any security. Use the mathematical model variance and third-party analyst consensus below strictly as reference inputs.
+    </div>
 
     <div id="result">
-      <div class="card muted">Calculating optimal rebalance plan...</div>
+      <div class="card muted">Computing variance analysis and risk-model comparison...</div>
+    </div>
+
+    <div class="card" id="consensus-card">
+      <div class="card-head">
+        <div>
+          <h2 style="margin:0;">External Analyst Consensus (Third-Party Reference)</h2>
+          <p class="muted" style="font-size:0.8rem;margin:3px 0 0;">Aggregated ratings published by external market analysts — not RiskLens recommendations.</p>
+        </div>
+        <span id="consensus-badge" class="badge info">Loading...</span>
+      </div>
+      <div id="consensus-wrap">
+        <p class="muted">Fetching third-party analyst consensus for your equity holdings...</p>
+      </div>
     </div>
 
     <div class="card">
       <div class="card-head">
-        <h2>In Plain Words</h2>
+        <h2>Objective Risk Summary</h2>
         <span id="explain-badge" class="badge info hidden"></span>
       </div>
-      <div id="explain" class="ai-callout">Writing verified explanation...</div>
+      <div id="explain" class="ai-callout">Writing verified analytical summary...</div>
     </div>
 
     <div class="actions">
       <a class="btn secondary" href="health.html">← Back to health</a>
-      <button type="button" class="secondary" id="export-csv" disabled>Download trade plan (CSV)</button>
+      <button type="button" class="secondary" id="export-csv" disabled>Download analysis report (CSV)</button>
       <a class="btn disabled" id="next-btn" href="proof.html">View Proof &amp; Backtest →</a>
     </div>
   </main>

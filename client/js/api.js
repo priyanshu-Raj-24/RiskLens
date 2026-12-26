@@ -2,7 +2,7 @@ const STEPS = [
   ["index.html", "Risk Profile", "13 questions & cash"],
   ["upload.html", "Holdings", "CSV or manual builder"],
   ["health.html", "Health Check", "Score, radar & risk"],
-  ["fix.html", "Rebalance Plan", "Rupee trades & AI note"],
+  ["fix.html", "Analysis & Consensus", "Model diff & analyst views"],
   ["proof.html", "Proof & Backtest", "March 2020 & frontier"],
 ];
 
@@ -92,8 +92,8 @@ function isStepComplete(file) {
 const GATE_MESSAGES = {
   "index.html": "Complete your risk profile first before moving to the next screen.",
   "upload.html": "Upload a valid portfolio CSV before viewing your health score.",
-  "health.html": "Complete the health score check before viewing the rebalance fix.",
-  "fix.html": "Run the portfolio fix first before viewing the proof screen.",
+  "health.html": "Complete the health score check before viewing the risk analysis and analyst consensus.",
+  "fix.html": "Open the risk analysis screen first before viewing the proof screen.",
 };
 
 function firstIncompleteBefore(activeFile) {
@@ -355,7 +355,7 @@ function initShell(activeFile) {
   if (foot) {
     foot.innerHTML = `
       <footer class="disclaimer">
-        Educational tool, not investment advice. Past performance does not predict future returns. Figures exclude taxes and trading costs.
+        Analysis tool only — not a SEBI-registered Investment Adviser or Research Analyst. RiskLens does not give buy/sell recommendations; third-party analyst consensus is for reference only. Final decisions rest solely with the portfolio manager / investor. Past performance does not predict future returns.
       </footer>`;
   }
   return true;

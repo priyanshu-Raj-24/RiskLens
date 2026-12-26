@@ -52,7 +52,7 @@
     const svgChart = renderDrawdownSVG(d.before.dates, [
       { label: "Before", values: d.before.drawdown, color: "#dc2626", width: 2.3 },
       { label: "Target equity, current mix", values: d.middle.drawdown, color: "#d97706", width: 2, dash: "5,4" },
-      { label: "After (optimized)", values: d.after.drawdown, color: "#16a34a", width: 2.5 },
+      { label: "Min-var model", values: d.after.drawdown, color: "#16a34a", width: 2.5 },
       { label: "Nifty 50 ETF (proxy)", values: d.benchmark_drawdown, color: "#64748b", width: 1.5, dash: "2,3" },
     ]);
 
@@ -102,7 +102,7 @@
                 <th>Metric</th>
                 <th class="num">Before</th>
                 <th class="num">Target eq, same mix</th>
-                <th class="num">After</th>
+                <th class="num">Min-var model</th>
               </tr>
             </thead>
             <tbody>
