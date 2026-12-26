@@ -3,38 +3,51 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RiskLens — 1. Risk Profile</title>
+  <title>RiskLens — Risk Profile</title>
   <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/index.css">
 </head>
 <body>
   <div id="shell-top"></div>
-  <h1>Your risk profile</h1>
-  <p class="subtitle">Answer 13 questions (7 capacity, 6 willingness). Your score uses the lower of the two; direct answers like Q10 and Q13 can cap equity target.</p>
+  <main>
+    <h1>Risk Profile Assessment</h1>
+    <p class="subtitle">Score your financial capacity (Q1–Q7) and risk willingness (Q8–Q13). Your profile uses the lower score; direct answers (Q10, Q13) can cap target equity.</p>
 
-  <form id="quiz" class="card">
-    <div class="actions" style="margin-top:0;margin-bottom:16px;">
-      <button type="button" id="load-demo" class="secondary">Load demo answers (Moderate)</button>
-      <span class="muted" style="font-size:0.85rem;">Preloaded pitch preset: Moderate (50% target), ₹50,000 emergency cash.</span>
+    <div class="bento-profile">
+      <form id="quiz">
+        <div class="card">
+          <div class="card-head">
+            <h2>Capacity (Questions 1–7)</h2>
+            <button type="button" id="load-demo" class="secondary" style="margin:0;padding:6px 12px;font-size:0.8rem;">Load Moderate preset</button>
+          </div>
+          <div id="q-capacity" class="q-grid"></div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-top:0;">Willingness (Questions 8–13)</h2>
+          <div id="q-willingness" class="q-grid"></div>
+
+          <div class="cash-box">
+            <label for="cash"><strong>Emergency cash to keep aside (₹)</strong>
+              <input type="number" id="cash" min="0" step="1000" value="50000" required>
+              <span class="muted" style="font-size:0.78rem;display:block;margin-top:4px;">Reserved from cash → debt → gold → equity before scoring and rebalancing.</span>
+            </label>
+          </div>
+
+          <div class="actions">
+            <button type="submit">Calculate my profile</button>
+          </div>
+        </div>
+      </form>
+
+      <div id="result" class="profile-sticky">
+        <div class="card">
+          <h2 style="margin-top:0;">Profile summary</h2>
+          <p class="muted" style="font-size:0.88rem;margin:0;">Complete the 13 questions and click <strong>Calculate my profile</strong> to unlock Step 2 (Holdings).</p>
+        </div>
+      </div>
     </div>
-
-    <h2>Capacity (Questions 1–7)</h2>
-    <div id="q-capacity" class="q-grid"></div>
-
-    <h2>Willingness (Questions 8–13)</h2>
-    <div id="q-willingness" class="q-grid"></div>
-
-    <div class="cash-box">
-      <label for="cash"><strong>Emergency cash to keep aside (₹)</strong>
-        <input type="number" id="cash" min="0" step="1000" value="50000" required>
-        <span class="muted" style="font-size:0.82rem;">Drawn from cash, then debt, then gold, then equity before scoring and rebalancing.</span>
-      </label>
-    </div>
-
-    <button type="submit">Get my profile</button>
-  </form>
-
-  <div id="result"></div>
+  </main>
   <div id="shell-foot"></div>
   <script src="js/api.js"></script>
   <script src="js/profile.js"></script>

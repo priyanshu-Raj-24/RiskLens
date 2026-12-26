@@ -3,24 +3,43 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RiskLens — 3. Portfolio Health</title>
+  <title>RiskLens — Health Analysis</title>
   <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/health.css">
 </head>
 <body>
   <div id="shell-top"></div>
-  <h1>Portfolio health & risk analytics</h1>
-  <p class="subtitle">Look-through scoring, 5-axis health radar, diversification flow, correlation heatmap, and risk metrics — computed strictly from saved NSE data.</p>
+  <main>
+    <h1>Portfolio Health Terminal</h1>
+    <p class="subtitle">Look-through scoring across Risk fit, Concentration, Correlation, Sector caps, and March 2020 Crash fit — organized into four executive views.</p>
 
-  <div id="result" class="card">Checking your portfolio...</div>
-  <div id="insights-wrap">
-    <div class="card muted">Loading correlation matrix, history backcast, and risk suite...</div>
-  </div>
+    <div id="hero-wrap">
+      <div class="card muted">Computing health score and look-through exposures...</div>
+    </div>
 
-  <div class="actions">
-    <a class="btn secondary" href="upload.html">← Back to upload</a>
-    <a class="btn disabled" id="next-btn" href="fix.html">Fix my portfolio →</a>
-  </div>
+    <div class="rl-tabs" id="health-tabs" role="tablist">
+      <button type="button" data-tab="overview" class="active" role="tab">Overview</button>
+      <button type="button" data-tab="allocation" role="tab">Allocation &amp; Overlap</button>
+      <button type="button" data-tab="correlation" role="tab">Flow &amp; Correlation</button>
+      <button type="button" data-tab="risk" role="tab">Risk &amp; Ratios</button>
+    </div>
+
+    <div id="tab-overview" class="rl-tab-panel active"></div>
+    <div id="tab-allocation" class="rl-tab-panel"></div>
+    <div id="tab-correlation" class="rl-tab-panel">
+      <div class="card muted">Loading diversification flow and correlation matrix...</div>
+    </div>
+    <div id="tab-risk" class="rl-tab-panel">
+      <div class="card muted">Loading risk metrics suite and valuation snapshot...</div>
+    </div>
+
+    <div id="source-foot"></div>
+
+    <div class="actions">
+      <a class="btn secondary" href="upload.html">← Back to holdings</a>
+      <a class="btn disabled" id="next-btn" href="fix.html">Generate Rebalance Plan →</a>
+    </div>
+  </main>
   <div id="shell-foot"></div>
   <script src="js/api.js"></script>
   <script src="js/health.js"></script>

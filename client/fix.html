@@ -3,30 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RiskLens — 4. Fix My Portfolio</title>
+  <title>RiskLens — Rebalance Plan</title>
   <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/fix.css">
 </head>
 <body>
   <div id="shell-top"></div>
-  <h1>Suggested changes</h1>
-  <p class="subtitle">Capped minimum-variance rebalance using Ledoit-Wolf shrinkage covariance. No expected-return forecast is used.</p>
+  <main>
+    <h1>Rebalance Action Plan</h1>
+    <p class="subtitle">Capped minimum-variance optimization using Ledoit-Wolf shrinkage covariance. Zero expected-return forecasting is used.</p>
 
-  <div id="result" class="card">Calculating optimal rebalance...</div>
-
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-      <h2 style="margin:0;">In plain words</h2>
-      <span id="explain-badge" class="badge info hidden"></span>
+    <div id="result">
+      <div class="card muted">Calculating optimal rebalance plan...</div>
     </div>
-    <p id="explain" style="margin-top:10px;">Writing explanation...</p>
-  </div>
 
-  <div class="actions">
-    <a class="btn secondary" href="health.html">← Back to health</a>
-    <button type="button" class="secondary" id="export-csv" disabled>Download trade plan (CSV)</button>
-    <a class="btn disabled" id="next-btn" href="proof.html">See the proof →</a>
-  </div>
+    <div class="card">
+      <div class="card-head">
+        <h2>In Plain Words</h2>
+        <span id="explain-badge" class="badge info hidden"></span>
+      </div>
+      <div id="explain" class="ai-callout">Writing verified explanation...</div>
+    </div>
+
+    <div class="actions">
+      <a class="btn secondary" href="health.html">← Back to health</a>
+      <button type="button" class="secondary" id="export-csv" disabled>Download trade plan (CSV)</button>
+      <a class="btn disabled" id="next-btn" href="proof.html">View Proof &amp; Backtest →</a>
+    </div>
+  </main>
   <div id="shell-foot"></div>
   <script src="js/api.js"></script>
   <script src="js/fix.js"></script>

@@ -3,56 +3,61 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RiskLens — 2. Upload Holdings</title>
+  <title>RiskLens — Holdings</title>
   <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/upload.css">
 </head>
 <body>
   <div id="shell-top"></div>
-  <h1>Upload or build your portfolio</h1>
-  <p class="subtitle">Import a CSV (<code>symbol, asset_class, quantity, value</code>), load the pitch sample, or add/edit holdings directly — no broker API required.</p>
+  <main>
+    <h1>Holdings Workspace</h1>
+    <p class="subtitle">Import a CSV (<code>symbol, asset_class, quantity, value</code>), load the illustrative pitch portfolio, or add holdings manually with NSE autocomplete — zero broker API required.</p>
 
-  <div class="split-2">
-    <div class="card">
-      <h2 style="margin-top:0;">Import CSV</h2>
-      <label for="file" class="muted" style="font-size:0.86rem;">Choose portfolio CSV file</label>
-      <input type="file" id="file" accept=".csv">
-      <div class="actions">
-        <button type="button" id="load-sample" class="secondary">Load sample portfolio (pitch demo)</button>
-        <button type="button" id="clear-portfolio" class="danger hidden">Clear all</button>
+    <div class="bento-2">
+      <div class="card">
+        <h2>Import CSV Portfolio</h2>
+        <div class="drop-zone">
+          <div style="font-size:0.9rem;font-weight:600;margin-bottom:6px;">Upload holdings spreadsheet (.csv)</div>
+          <div class="muted" style="font-size:0.78rem;margin-bottom:10px;">Row-by-row validation catches unknown tickers, bad values, or missing columns.</div>
+          <input type="file" id="file" accept=".csv">
+        </div>
+        <div class="actions">
+          <button type="button" id="load-sample" class="secondary">Load sample portfolio (pitch demo)</button>
+          <button type="button" id="clear-portfolio" class="danger hidden">Clear all</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Add Holding Manually</h2>
+        <form id="manual-form" class="manual-form">
+          <label>Symbol (NSE)
+            <input type="text" id="m-symbol" list="universe-list" placeholder="e.g. HDFCBANK.NS">
+            <datalist id="universe-list"></datalist>
+          </label>
+          <label>Asset class
+            <select id="m-class">
+              <option value="equity">Equity</option>
+              <option value="debt">Debt</option>
+              <option value="gold">Gold</option>
+              <option value="cash">Cash</option>
+            </select>
+          </label>
+          <label>Value (₹)
+            <input type="number" id="m-value" min="1" step="100" placeholder="50000" required>
+          </label>
+          <button type="submit" style="margin:0;">+ Add</button>
+        </form>
+        <p class="muted" style="font-size:0.78rem;margin:10px 0 0;">Debt, gold, and cash may leave Symbol blank (or pick <code>GOLDBEES.NS</code> for gold).</p>
       </div>
     </div>
 
-    <div class="card">
-      <h2 style="margin-top:0;">Add holding manually</h2>
-      <form id="manual-form" class="manual-form">
-        <label>Symbol (NSE)
-          <input type="text" id="m-symbol" list="universe-list" placeholder="e.g. HDFCBANK.NS">
-          <datalist id="universe-list"></datalist>
-        </label>
-        <label>Asset class
-          <select id="m-class">
-            <option value="equity">Equity</option>
-            <option value="debt">Debt</option>
-            <option value="gold">Gold</option>
-            <option value="cash">Cash</option>
-          </select>
-        </label>
-        <label>Value (₹)
-          <input type="number" id="m-value" min="1" step="100" placeholder="50000" required>
-        </label>
-        <button type="submit" style="margin:0;">+ Add</button>
-      </form>
-      <p class="muted" style="font-size:0.78rem;margin:8px 0 0;">Debt, gold, and cash can leave Symbol blank (or pick <code>GOLDBEES.NS</code> for gold).</p>
+    <div id="result"></div>
+
+    <div class="actions">
+      <a class="btn secondary" href="index.html">← Back to profile</a>
+      <a class="btn disabled" id="next-btn" href="health.html">Run Health Analysis →</a>
     </div>
-  </div>
-
-  <div id="result"></div>
-
-  <div class="actions">
-    <a class="btn secondary" href="index.html">← Back to profile</a>
-    <a class="btn disabled" id="next-btn" href="health.html">See health score →</a>
-  </div>
+  </main>
   <div id="shell-foot"></div>
   <script src="js/api.js"></script>
   <script src="js/upload.js"></script>
