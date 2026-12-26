@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RiskLens — Portfolio Risk &amp; Allocation Terminal</title>
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body class="cursor-fx-on">
+  <!-- Ambient live stock canvas & grid -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="cursor-spotlight" aria-hidden="true"></div>
+  <canvas id="cursor-trail-canvas" aria-hidden="true"></canvas>
+
+  <!-- Visible custom moving cursor -->
+  <div class="cursor-ring" id="cursor-ring" aria-hidden="true"></div>
+  <div class="cursor-dot" id="cursor-dot" aria-hidden="true"></div>
+  <div class="cursor-tag" id="cursor-tag" aria-hidden="true">TERMINAL</div>
+
+  <!-- Top scroll progress indicator -->
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+  <!-- Floating right-side scroll section dots -->
+  <nav class="section-dots" aria-label="Page sections">
+    <a href="#intro" class="active" data-label="Intro &amp; Graphs" data-section="intro"></a>
+    <a href="#markets" data-label="Live Stocks" data-section="markets"></a>
+    <a href="#engine" data-label="How It Works" data-section="engine"></a>
+    <a href="#risk-lab" data-label="Risk &amp; Simulator" data-section="risk-lab"></a>
+  </nav>
+
+  <!-- Sticky translucent header (scroll navigation only — single quiz button stays in Hero) -->
+  <header class="dash-nav">
+    <a class="brand" href="#intro" data-cursor="TOP">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#03211e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 17l5-5 4 4 7-8"/>
+          <circle cx="20" cy="8" r="1.5" fill="#03211e"/>
+        </svg>
+      </span>
+      <span>
+        <span class="brand-name">RiskLens</span>
+        <span class="brand-sub">Portfolio Terminal</span>
+      </span>
+    </a>
+
+    <nav class="nav-links" aria-label="Section links">
+      <a href="#intro" data-cursor="OVERVIEW">Overview</a>
+      <a href="#markets" data-cursor="MARKETS">Markets</a>
+      <a href="#engine" data-cursor="WORKFLOW">How It Works</a>
+      <a href="#risk-lab" data-cursor="RISK LAB">Risk Lab</a>
+    </nav>
+
+    <div class="nav-right">
+      <span class="status-pill"><span class="pulse-dot"></span>NSE Data • Offline Ready</span>
+      <button type="button" class="fx-toggle" id="fx-toggle" data-cursor="TOGGLE">
+        <span class="pulse-dot" id="fx-dot"></span>
+        <span id="fx-label">Cursor FX: ON</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ========== SECTION 1: HERO INTRO + GRAPHS + SINGLE CTA BUTTON ========== -->
+    <section class="section hero" id="intro">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="pulse-dot"></span>Smart Risk Profiling • NSE Portfolios</div>
+          <h1 class="hero-title">See Hidden Risk.<br>Build Balanced Portfolios.</h1>
+          <p class="hero-desc">
+            RiskLens scores your real financial capacity and risk appetite, detects hidden bank &amp; stock overlap, stress-tests your holdings against the March 2020 crash, and constructs a rupee-exact rebalancing plan.
+          </p>
+
+          <!-- The ONE dedicated button to enter the Risk Profile questionnaire page -->
+          <div class="cta-wrap">
+            <a class="cta-primary" id="enter-quiz-btn" href="index.html" data-cursor="OPEN QUIZ">
+              <span>Start Risk Assessment</span>
+              <span class="cta-arrow" aria-hidden="true">→</span>
+            </a>
+            <span class="cta-meta">13 quick questions • Takes ~2 minutes • Step 1 of 5</span>
+          </div>
+
+          <div class="hero-stats">
+            <div class="mini-stat">
+              <div class="num" data-count="13">0</div>
+              <div class="lbl">Capacity &amp; willingness checks</div>
+            </div>
+            <div class="mini-stat">
+              <div class="num" data-count="5" data-suffix=" axes">0</div>
+              <div class="lbl">Health score breakdown</div>
+            </div>
+            <div class="mini-stat">
+              <div class="num" data-count="16.6" data-prefix="−" data-suffix="%" data-decimals="1">0</div>
+              <div class="lbl">Balanced Mar 2020 max drop</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Intro Graphs Stage -->
+        <div class="hero-visual">
+          <div class="float-chip top-right">
+            <svg width="36" height="36" viewBox="0 0 40 40">
+              <circle cx="20" cy="20" r="15" fill="none" stroke="#1e2c4a" stroke-width="4"/>
+              <circle cx="20" cy="20" r="15" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round"
+                stroke-dasharray="77.3 94.2" transform="rotate(-90 20 20)"/>
+              <text x="20" y="24" text-anchor="middle" font-size="11" font-weight="800" fill="#34d399">82</text>
+            </svg>
+            <div>
+              <strong>Health Score</strong>
+              <span>Balanced Target Mix</span>
+            </div>
+          </div>
+
+          <div class="glass-card" id="hero-chart-card" data-cursor="INSPECT">
+            <div class="chart-head">
+              <div>
+                <h2 class="chart-title">Growth of ₹100 • Real NSE Series (2021–2026)</h2>
+                <div class="chart-sub">Hover across the chart to compare returns &amp; volatility</div>
+              </div>
+              <div class="pill-bar" id="hero-range-pills" role="group" aria-label="Timeframe">
+                <button type="button" data-range="ALL" class="active" data-cursor="ALL">ALL</button>
+                <button type="button" data-range="3Y" data-cursor="3Y">3Y</button>
+                <button type="button" data-range="1Y" data-cursor="1Y">1Y</button>
+              </div>
+            </div>
+
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:#14b8a6;"></span>Balanced 55/20/25</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#fb7185;"></span>Bank-Heavy Sample</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>Nifty 50 ETF</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#fbbf24;"></span>Gold ETF</span>
+            </div>
+
+            <div id="hero-growth-chart"></div>
+
+            <div class="hero-sub-charts">
+              <div class="mini-chart-card">
+                <div class="mini-chart-head">
+                  <span>Live Volatility Pulse</span>
+                  <span class="live-badge"><span class="pulse-dot"></span>STREAM</span>
+                </div>
+                <canvas id="vol-wave-canvas" width="320" height="76" style="width:100%;height:68px;display:block;"></canvas>
+              </div>
+              <div class="mini-chart-card">
+                <div class="mini-chart-head">
+                  <span>Target Mix Preview</span>
+                  <span class="teal" id="hero-mix-label">55 / 25 / 20</span>
+                </div>
+                <div id="hero-mix-bars"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="float-chip bottom-left">
+            <span style="width:10px;height:10px;border-radius:99px;background:#fb7185;box-shadow:0 0 10px rgba(251,113,133,0.9);"></span>
+            <div>
+              <strong>−37.8% → −16.6%</strong>
+              <span>Crash drawdown cut by 56%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <a href="#markets" class="scroll-cue" data-cursor="SCROLL">
+        <span class="mouse-shell"><span class="mouse-wheel"></span></span>
+        <span>Scroll down to explore live stocks &amp; risk tools</span>
+      </a>
+    </section>
+
+    <!-- ========== MOVING DUAL STOCK & ETF MARQUEE ========== -->
+    <div class="marquee-band" aria-label="Moving NSE stock ticker strip">
+      <div class="marquee-row" id="marquee-row-1"></div>
+      <div class="marquee-row reverse" id="marquee-row-2"></div>
+    </div>
+
+    <!-- ========== SECTION 2: LIVE STOCK PULSE & SECTOR MOMENTUM ========== -->
+    <section class="section" id="markets">
+      <div class="sec-head reveal">
+        <span class="sec-tag">Saved NSE Universe</span>
+        <h2 class="sec-title">Live-Motion Market &amp; Sector Snapshot</h2>
+        <p class="sec-sub">
+          Powered by actual monthly closing prices from RiskLens's bundled NSE dataset — watch stocks, ETFs, and gold move while checking how each asset behaves inside a portfolio.
+        </p>
+      </div>
+
+      <div class="pulse-grid" id="stock-pulse-grid"></div>
+    </section>
+
+    <!-- ========== SECTION 3: HOW PORTFOLIOS ARE BUILT (ANIMATED FLOW) ========== -->
+    <section class="section" id="engine">
+      <div class="sec-head reveal">
+        <span class="sec-tag">Portfolio Architecture</span>
+        <h2 class="sec-title">From Raw Holdings to a Crash-Tested Plan</h2>
+        <p class="sec-sub">
+          Every asset flows through RiskLens's five-stage analytics engine — turning scattered stocks and cash into clear, risk-aligned rupee trades.
+        </p>
+      </div>
+
+      <div class="glass-card flow-diagram-card reveal">
+        <div class="chart-head" style="margin-bottom:14px;">
+          <div>
+            <h3 class="chart-title">Animated Rebalancing Flow</h3>
+            <div class="chart-sub">Illustrative look-through rebalancing path inside RiskLens</div>
+          </div>
+          <span class="live-badge"><span class="pulse-dot"></span>ACTIVE ENGINE</span>
+        </div>
+        <div id="flow-svg-wrap"></div>
+      </div>
+
+      <div class="steps-grid">
+        <div class="glass-card step-card reveal">
+          <div class="step-idx">01</div>
+          <h3>Risk Profile</h3>
+          <p>13 capacity &amp; willingness questions set your safe equity ceiling and emergency cash buffer.</p>
+        </div>
+        <div class="glass-card step-card reveal reveal-delay-1">
+          <div class="step-idx">02</div>
+          <h3>Holdings Upload</h3>
+          <p>Import a CSV or build manually from NSE stocks, ETFs, debt, gold, and cash.</p>
+        </div>
+        <div class="glass-card step-card reveal reveal-delay-2">
+          <div class="step-idx">03</div>
+          <h3>Health Check</h3>
+          <p>5-axis radar scoring: risk fit, concentration, correlation, sector caps, and crash fit.</p>
+        </div>
+        <div class="glass-card step-card reveal reveal-delay-3">
+          <div class="step-idx">04</div>
+          <h3>Rebalance Plan</h3>
+          <p>Exact rupee buy/sell suggestions paired with an AI explanation note grounded in your numbers.</p>
+        </div>
+        <div class="glass-card step-card reveal reveal-delay-4">
+          <div class="step-idx">05</div>
+          <h3>Proof &amp; Backtest</h3>
+          <p>Verify your new mix on the March 2020 drawdown chart, efficient frontier, and walk-forward curve.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 4: RISK LAB (CRASH CHART + FRONTIER + INTERACTIVE SIMULATOR) ========== -->
+    <section class="section" id="risk-lab">
+      <div class="sec-head reveal">
+        <span class="sec-tag">Interactive Risk Lab</span>
+        <h2 class="sec-title">Stress-Test Before You Invest</h2>
+        <p class="sec-sub">
+          Inspect real March 2020 crash drawdowns, compare the risk-return efficient frontier, and drag the risk slider below to see how allocation shapes safety and upside.
+        </p>
+      </div>
+
+      <div class="lab-grid">
+        <div class="glass-card reveal" data-cursor="INSPECT">
+          <div class="chart-head">
+            <div>
+              <h3 class="chart-title">March 2020 Crash Drawdown</h3>
+              <div class="chart-sub">Real peak-to-trough fall (Jan–Mar 2020) from saved NSE data</div>
+            </div>
+            <span class="neg" style="font-size:0.78rem;font-weight:800;">−37.8% vs −16.6%</span>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:#fb7185;"></span>Bank-Heavy Sample</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>Nifty 50 ETF</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#14b8a6;"></span>RiskLens Balanced</span>
+          </div>
+          <div id="crash-chart-wrap"></div>
+        </div>
+
+        <div class="glass-card reveal reveal-delay-1" data-cursor="INSPECT">
+          <div class="chart-head">
+            <div>
+              <h3 class="chart-title">Risk vs. Return Frontier</h3>
+              <div class="chart-sub">Move slider below to shift your portfolio marker along the curve</div>
+            </div>
+          </div>
+          <div id="frontier-chart-wrap"></div>
+        </div>
+      </div>
+
+      <!-- Interactive Risk Appetite Simulator -->
+      <div class="glass-card sim-card reveal">
+        <div class="sim-controls">
+          <div class="slider-wrap">
+            <label for="risk-slider">
+              <span>Preview Your Risk Profile</span>
+              <strong id="sim-profile-badge" class="teal">Moderate • 55% Equity</strong>
+            </label>
+            <input type="range" id="risk-slider" min="15" max="85" step="5" value="55" data-cursor="DRAG RISK">
+          </div>
+          <div class="pill-bar" id="sim-presets">
+            <button type="button" data-eq="30" data-cursor="SAFE">Conservative</button>
+            <button type="button" data-eq="55" class="active" data-cursor="BALANCED">Moderate</button>
+            <button type="button" data-eq="80" data-cursor="GROWTH">Aggressive</button>
+          </div>
+        </div>
+
+        <div class="sim-visuals">
+          <div id="sim-donut-wrap"></div>
+          <div id="sim-radar-wrap"></div>
+          <div class="sim-kpis" id="sim-kpis"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="dash-footer">
+    <span><strong>RiskLens</strong> — Educational portfolio &amp; risk analytics terminal. Not investment advice.</span>
+    <span>Data preview sourced from bundled NSE saved series (2020 &amp; 2021–2026).</span>
+  </footer>
+
+  <!-- Floating tooltip for graphs -->
+  <div id="dash-tooltip" class="dash-tooltip hidden" role="tooltip"></div>
+
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

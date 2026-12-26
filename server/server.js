@@ -12,6 +12,7 @@ const connectDB = require("./config/db");
 
 const app = express();
 app.use(express.json({ limit: "2mb" }));
+app.get("/", (req, res) => res.sendFile(path.join(__dirname, "../client/dashboard.html")));
 app.use(express.static(path.join(__dirname, "../client")));
 
 const ENGINE_URL = process.env.ENGINE_URL || "http://127.0.0.1:8000";
