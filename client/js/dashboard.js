@@ -42,44 +42,74 @@
   const fmtINR = (v) => `₹${Number(v).toLocaleString("en-IN", { maximumFractionDigits: v >= 1000 ? 0 : 2 })}`;
 
   /* =====================================================================
-     1. VISIBLE MOVING CURSOR SYSTEM (Dot + Ring + Trail + Spotlight + Tag)
+     1. VISIBLE MOVING CURSOR SYSTEM (Desktop only — zero cost on Android/iOS)
      ===================================================================== */
+  const isFinePointer = window.matchMedia && window.matchMedia("(pointer: fine) and (hover: hover)").matches;
+  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isSmallScreen = window.innerWidth <= 780;
+
   const dot = document.getElementById("cursor-dot");
   const ring = document.getElementById("cursor-ring");
   const tag = document.getElementById("cursor-tag");
   const trailCanvas = document.getElementById("cursor-trail-canvas");
-  const trailCtx = trailCanvas ? trailCanvas.getContext("2d") : null;
+  const trailCtx = isFinePointer && trailCanvas ? trailCanvas.getContext("2d") : null;
   const fxToggle = document.getElementById("fx-toggle");
   const fxLabel = document.getElementById("fx-label");
   const fxDot = document.getElementById("fx-dot");
 
-  let fxEnabled = true;
+  let fxEnabled = isFinePointer && !prefersReduced;
+  let pageVisible = !document.hidden;
   let mouseX = window.innerWidth * 0.5;
   let mouseY = window.innerHeight * 0.35;
   let ringX = mouseX;
   let ringY = mouseY;
   let hasMoved = false;
   let particles = [];
+  let cursorRaf = 0;
+
+  if (fxEnabled) {
+    document.body.classList.add("cursor-fx-on");
+  } else {
+    document.body.classList.add("cursor-fx-off");
+    if (fxLabel) fxLabel.textContent = "Cursor FX: OFF";
+    if (fxDot) {
+      fxDot.style.background = "#64748b";
+      fxDot.style.boxShadow = "none";
+    }
+  }
 
   function resizeCanvases() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (trailCanvas) {
-      trailCanvas.width = window.innerWidth * dpr;
-      trailCanvas.height = window.innerHeight * dpr;
+    const dpr = Math.min(window.devicePixelRatio || 1, isSmallScreen ? 1.25 : 1.75);
+    if (trailCtx && trailCanvas) {
+      trailCanvas.width = Math.round(window.innerWidth * dpr);
+      trailCanvas.height = Math.round(window.innerHeight * dpr);
       trailCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    const bgCanvas = document.getElementById("bg-canvas");
-    if (bgCanvas) {
-      const ctx = bgCanvas.getContext("2d");
-      bgCanvas.width = window.innerWidth * dpr;
-      bgCanvas.height = window.innerHeight * dpr;
+    const bgCanvasEl = document.getElementById("bg-canvas");
+    if (bgCanvasEl) {
+      const ctx = bgCanvasEl.getContext("2d");
+      bgCanvasEl.width = Math.round(window.innerWidth * dpr);
+      bgCanvasEl.height = Math.round(window.innerHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
   }
   resizeCanvases();
-  window.addEventListener("resize", resizeCanvases);
+  let resizeTimer = 0;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      resizeCanvases();
+      cacheSectionOffsets();
+    }, 120);
+  }, { passive: true });
 
-  if (fxToggle) {
+  const startCursorLoop = () => {
+    if (!cursorRaf && fxEnabled && pageVisible) {
+      cursorRaf = requestAnimationFrame(animateCursor);
+    }
+  };
+
+  if (fxToggle && isFinePointer) {
     fxToggle.addEventListener("click", () => {
       fxEnabled = !fxEnabled;
       document.body.classList.toggle("cursor-fx-on", fxEnabled);
@@ -87,149 +117,164 @@
       fxLabel.textContent = fxEnabled ? "Cursor FX: ON" : "Cursor FX: OFF";
       fxDot.style.background = fxEnabled ? "#34d399" : "#64748b";
       fxDot.style.boxShadow = fxEnabled ? "0 0 10px rgba(52,211,153,0.9)" : "none";
+      if (fxEnabled) startCursorLoop();
+      else if (trailCtx) trailCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     });
   }
 
   const spawnTrail = (x, y, dx, dy) => {
     const speed = Math.hypot(dx, dy);
-    const count = Math.min(3, 1 + Math.floor(speed / 12));
+    const count = Math.min(2, 1 + Math.floor(speed / 16));
     for (let i = 0; i < count; i++) {
       particles.push({
-        x: x + (Math.random() - 0.5) * 6,
-        y: y + (Math.random() - 0.5) * 6,
-        vx: -dx * 0.04 + (Math.random() - 0.5) * 1.1,
-        vy: -dy * 0.04 + (Math.random() - 0.5) * 1.1 - 0.35,
+        x: x + (Math.random() - 0.5) * 5,
+        y: y + (Math.random() - 0.5) * 5,
+        vx: -dx * 0.035 + (Math.random() - 0.5) * 0.9,
+        vy: -dy * 0.035 + (Math.random() - 0.5) * 0.9 - 0.3,
         life: 1,
-        size: 1.6 + Math.random() * 2.2,
+        size: 1.5 + Math.random() * 2,
         hue: Math.random() > 0.3 ? "#5eead4" : "#38bdf8",
       });
     }
-    if (particles.length > 90) particles.splice(0, particles.length - 90);
+    if (particles.length > 56) particles.splice(0, particles.length - 56);
   };
 
-  document.addEventListener("pointermove", (e) => {
-    const dx = e.clientX - mouseX;
-    const dy = e.clientY - mouseY;
-    mouseX = e.clientX;
-    mouseY = e.clientY;
-    hasMoved = true;
+  if (isFinePointer) {
+    let lastCard = null;
+    document.addEventListener("pointermove", (e) => {
+      const dx = e.clientX - mouseX;
+      const dy = e.clientY - mouseY;
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+      hasMoved = true;
 
-    document.documentElement.style.setProperty("--mx", `${mouseX}px`);
-    document.documentElement.style.setProperty("--my", `${mouseY}px`);
-
-    if (fxEnabled && dot) {
-      dot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%, -50%)`;
-      if (Math.hypot(dx, dy) > 1.5) spawnTrail(mouseX, mouseY, dx, dy);
-    }
-
-    // Update spotlight position on hovered glass cards
-    const card = e.target && e.target.closest ? e.target.closest(".glass-card") : null;
-    if (card) {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty("--cx", `${mouseX - r.left}px`);
-      card.style.setProperty("--cy", `${mouseY - r.top}px`);
-    }
-
-    // Hover state for cursor ring + contextual tag
-    const interactive = e.target && e.target.closest ? e.target.closest("a, button, input, [data-cursor]") : null;
-    const labelEl = e.target && e.target.closest ? e.target.closest("[data-cursor]") : null;
-    if (ring && dot) {
-      ring.classList.toggle("is-hover", Boolean(interactive));
-      dot.classList.toggle("is-hover", Boolean(interactive));
-    }
-    if (tag) {
-      if (labelEl) {
-        tag.textContent = labelEl.getAttribute("data-cursor");
-        tag.classList.add("visible");
-      } else if (hasMoved) {
-        tag.textContent = `${Math.round(mouseX)}·${Math.round(mouseY)}`;
-        tag.classList.add("visible");
+      if (fxEnabled) {
+        document.documentElement.style.setProperty("--mx", `${mouseX}px`);
+        document.documentElement.style.setProperty("--my", `${mouseY}px`);
+        if (dot) dot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%, -50%)`;
+        if (Math.hypot(dx, dy) > 2) spawnTrail(mouseX, mouseY, dx, dy);
+        startCursorLoop();
       }
-    }
-  });
 
-  document.addEventListener("pointerdown", () => ring && ring.classList.add("is-down"));
-  document.addEventListener("pointerup", () => ring && ring.classList.remove("is-down"));
+      const card = e.target && e.target.closest ? e.target.closest(".glass-card") : null;
+      if (card) {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--cx", `${mouseX - r.left}px`);
+        card.style.setProperty("--cy", `${mouseY - r.top}px`);
+        lastCard = card;
+      } else if (lastCard) {
+        lastCard = null;
+      }
+
+      if (fxEnabled) {
+        const interactive = e.target && e.target.closest ? e.target.closest("a, button, input, [data-cursor]") : null;
+        const labelEl = e.target && e.target.closest ? e.target.closest("[data-cursor]") : null;
+        if (ring && dot) {
+          ring.classList.toggle("is-hover", Boolean(interactive));
+          dot.classList.toggle("is-hover", Boolean(interactive));
+        }
+        if (tag) {
+          tag.textContent = labelEl ? labelEl.getAttribute("data-cursor") : `${Math.round(mouseX)}·${Math.round(mouseY)}`;
+          tag.classList.add("visible");
+        }
+      }
+    }, { passive: true });
+
+    document.addEventListener("pointerdown", () => ring && ring.classList.add("is-down"), { passive: true });
+    document.addEventListener("pointerup", () => ring && ring.classList.remove("is-down"), { passive: true });
+  }
 
   function animateCursor() {
-    ringX += (mouseX - ringX) * 0.16;
-    ringY += (mouseY - ringY) * 0.16;
-    if (ring) ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
-    if (tag) tag.style.transform = `translate3d(${ringX + 26}px, ${ringY + 18}px, 0)`;
+    cursorRaf = 0;
+    if (!fxEnabled || !pageVisible) return;
 
-    if (trailCtx && fxEnabled) {
+    const dx = mouseX - ringX;
+    const dy = mouseY - ringY;
+    ringX += dx * 0.18;
+    ringY += dy * 0.18;
+    if (ring) ring.style.transform = `translate3d(${ringX.toFixed(1)}px, ${ringY.toFixed(1)}px, 0) translate(-50%, -50%)`;
+    if (tag && hasMoved) tag.style.transform = `translate3d(${(ringX + 26).toFixed(1)}px, ${(ringY + 18).toFixed(1)}px, 0)`;
+
+    let active = Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25;
+
+    if (trailCtx) {
       trailCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.life -= 0.032;
-        if (p.life <= 0) {
-          particles.splice(i, 1);
-          continue;
+      if (particles.length) {
+        active = true;
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life -= 0.04;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          trailCtx.globalAlpha = p.life * 0.7;
+          trailCtx.fillStyle = p.hue;
+          trailCtx.beginPath();
+          trailCtx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+          trailCtx.fill();
         }
-        trailCtx.globalAlpha = p.life * 0.72;
-        trailCtx.fillStyle = p.hue;
-        trailCtx.beginPath();
-        trailCtx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
-        trailCtx.fill();
+        trailCtx.globalAlpha = 1;
       }
-      trailCtx.globalAlpha = 1;
-    } else if (trailCtx) {
-      trailCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     }
-    requestAnimationFrame(animateCursor);
+
+    if (active) cursorRaf = requestAnimationFrame(animateCursor);
   }
-  animateCursor();
+  if (fxEnabled) startCursorLoop();
 
   /* =====================================================================
      2. AMBIENT MOVING STOCKS / CANDLESTICKS / CORRELATION NETWORK CANVAS
      ===================================================================== */
   const bgCanvas = document.getElementById("bg-canvas");
   const bgCtx = bgCanvas ? bgCanvas.getContext("2d") : null;
+  const nodeCount = isSmallScreen ? 10 : 20;
+  const candleCount = isSmallScreen ? 9 : 16;
 
-  const nodes = Array.from({ length: 26 }, () => ({
+  const nodes = Array.from({ length: nodeCount }, () => ({
     x: Math.random() * window.innerWidth,
     y: Math.random() * window.innerHeight,
-    vx: (Math.random() - 0.5) * 0.38,
-    vy: (Math.random() - 0.5) * 0.32,
-    r: 1.8 + Math.random() * 2.2,
+    vx: (Math.random() - 0.5) * 0.34,
+    vy: (Math.random() - 0.5) * 0.28,
+    r: 1.7 + Math.random() * 2,
     color: Math.random() > 0.35 ? "#14b8a6" : "#38bdf8",
   }));
 
-  const candles = Array.from({ length: 22 }, (_, i) => ({
-    x: (window.innerWidth / 22) * i + Math.random() * 20,
-    y: window.innerHeight * (0.25 + Math.random() * 0.65),
-    h: 18 + Math.random() * 48,
-    w: 7 + Math.random() * 6,
-    wick: 10 + Math.random() * 24,
+  const candles = Array.from({ length: candleCount }, (_, i) => ({
+    x: (window.innerWidth / candleCount) * i + Math.random() * 20,
+    y: window.innerHeight * (0.22 + Math.random() * 0.65),
+    h: 18 + Math.random() * 44,
+    w: 7 + Math.random() * 5,
+    wick: 10 + Math.random() * 22,
     bull: Math.random() > 0.42,
-    speed: 0.25 + Math.random() * 0.45,
-    alpha: 0.06 + Math.random() * 0.09,
+    speed: 0.22 + Math.random() * 0.36,
+    alpha: 0.055 + Math.random() * 0.075,
   }));
 
+  let bgRaf = 0;
   function animateBackground() {
-    if (!bgCtx) return;
+    bgRaf = 0;
+    if (!bgCtx || !pageVisible || prefersReduced) return;
     const W = window.innerWidth;
     const H = window.innerHeight;
     bgCtx.clearRect(0, 0, W, H);
 
-    const px = ((mouseX / W) - 0.5) * 18;
-    const py = ((mouseY / H) - 0.5) * 14;
+    const px = isFinePointer ? ((mouseX / W) - 0.5) * 14 : 0;
+    const py = isFinePointer ? ((mouseY / H) - 0.5) * 10 : 0;
 
-    // Drifting translucent candlestick silhouettes
     for (const c of candles) {
       c.x -= c.speed;
       if (c.x < -30) {
         c.x = W + 30;
-        c.y = H * (0.2 + Math.random() * 0.7);
+        c.y = H * (0.2 + Math.random() * 0.68);
       }
       const cx = c.x - px * 0.5;
       const cy = c.y - py * 0.5;
-      const col = c.bull ? `rgba(52,211,153,${c.alpha})` : `rgba(251,113,133,${c.alpha * 0.9})`;
+      const col = c.bull ? `rgba(52,211,153,${c.alpha})` : `rgba(251,113,133,${c.alpha * 0.88})`;
       bgCtx.strokeStyle = col;
       bgCtx.fillStyle = col;
-      bgCtx.lineWidth = 1.4;
+      bgCtx.lineWidth = 1.3;
       bgCtx.beginPath();
       bgCtx.moveTo(cx + c.w / 2, cy - c.wick * 0.5);
       bgCtx.lineTo(cx + c.w / 2, cy + c.h + c.wick * 0.5);
@@ -237,7 +282,6 @@
       bgCtx.fillRect(cx, cy, c.w, c.h);
     }
 
-    // Correlation network nodes & links reacting gently to cursor
     for (const n of nodes) {
       n.x += n.vx;
       n.y += n.vy;
@@ -245,84 +289,122 @@
       if (n.y < 0 || n.y > H) n.vy *= -1;
     }
 
+    const linkDist = isSmallScreen ? 120 : 145;
+    bgCtx.lineWidth = 1;
     for (let i = 0; i < nodes.length; i++) {
       const a = nodes[i];
       for (let j = i + 1; j < nodes.length; j++) {
         const b = nodes[j];
-        const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (d < 150) {
-          bgCtx.strokeStyle = `rgba(56,189,248,${(1 - d / 150) * 0.14})`;
-          bgCtx.lineWidth = 1;
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < linkDist * linkDist) {
+          const d = Math.sqrt(dSq);
+          bgCtx.strokeStyle = `rgba(56,189,248,${(1 - d / linkDist) * 0.13})`;
           bgCtx.beginPath();
           bgCtx.moveTo(a.x + px * 0.3, a.y + py * 0.3);
           bgCtx.lineTo(b.x + px * 0.3, b.y + py * 0.3);
           bgCtx.stroke();
         }
       }
-      // Subtle magnetic link to cursor
-      const dm = Math.hypot(a.x - mouseX, a.y - mouseY);
-      if (fxEnabled && dm < 170) {
-        bgCtx.strokeStyle = `rgba(94,234,212,${(1 - dm / 170) * 0.32})`;
-        bgCtx.lineWidth = 1.1;
-        bgCtx.beginPath();
-        bgCtx.moveTo(a.x, a.y);
-        bgCtx.lineTo(mouseX, mouseY);
-        bgCtx.stroke();
+      if (fxEnabled) {
+        const dm = Math.hypot(a.x - mouseX, a.y - mouseY);
+        if (dm < 165) {
+          bgCtx.strokeStyle = `rgba(94,234,212,${(1 - dm / 165) * 0.3})`;
+          bgCtx.beginPath();
+          bgCtx.moveTo(a.x, a.y);
+          bgCtx.lineTo(mouseX, mouseY);
+          bgCtx.stroke();
+        }
       }
       bgCtx.fillStyle = a.color;
-      bgCtx.globalAlpha = 0.45;
+      bgCtx.globalAlpha = 0.42;
       bgCtx.beginPath();
       bgCtx.arc(a.x + px * 0.3, a.y + py * 0.3, a.r, 0, Math.PI * 2);
       bgCtx.fill();
-      bgCtx.globalAlpha = 1;
     }
+    bgCtx.globalAlpha = 1;
 
-    requestAnimationFrame(animateBackground);
+    bgRaf = requestAnimationFrame(animateBackground);
   }
-  animateBackground();
+  if (!prefersReduced) bgRaf = requestAnimationFrame(animateBackground);
 
   /* =====================================================================
-     3. LIVE OSCILLATING VOLATILITY PULSE WAVE (Hero Mini Canvas)
+     3. LIVE OSCILLATING VOLATILITY PULSE WAVE (Pauses when off-screen!)
      ===================================================================== */
   const volCanvas = document.getElementById("vol-wave-canvas");
-  if (volCanvas) {
+  let volVisible = true;
+  let volRaf = 0;
+  let volPhase = 0;
+
+  function drawVolWave() {
+    volRaf = 0;
+    if (!volCanvas || !volVisible || !pageVisible || prefersReduced) return;
     const vCtx = volCanvas.getContext("2d");
-    let phase = 0;
-    function drawVolWave() {
-      const W = volCanvas.width;
-      const H = volCanvas.height;
-      vCtx.clearRect(0, 0, W, H);
-      phase += 0.045;
+    const W = volCanvas.width;
+    const H = volCanvas.height;
+    vCtx.clearRect(0, 0, W, H);
+    volPhase += 0.04;
 
-      const drawCurve = (color, amp, freq, shift, fillAlpha) => {
-        vCtx.beginPath();
-        for (let x = 0; x <= W; x += 3) {
-          const env = 0.55 + 0.45 * Math.sin(x * 0.015 - phase * 0.6);
-          const y = H * 0.52 + Math.sin(x * freq + phase + shift) * amp * env + Math.cos(x * freq * 1.9 - phase * 1.2) * (amp * 0.3);
-          if (x === 0) vCtx.moveTo(x, y);
-          else vCtx.lineTo(x, y);
-        }
-        vCtx.strokeStyle = color;
-        vCtx.lineWidth = 2;
-        vCtx.stroke();
-        if (fillAlpha) {
-          vCtx.lineTo(W, H);
-          vCtx.lineTo(0, H);
-          vCtx.closePath();
-          const g = vCtx.createLinearGradient(0, 0, 0, H);
-          g.addColorStop(0, fillAlpha);
-          g.addColorStop(1, "rgba(20,184,166,0)");
-          vCtx.fillStyle = g;
-          vCtx.fill();
-        }
-      };
+    const drawCurve = (color, amp, freq, shift, fillAlpha) => {
+      vCtx.beginPath();
+      for (let x = 0; x <= W; x += 4) {
+        const env = 0.55 + 0.45 * Math.sin(x * 0.015 - volPhase * 0.6);
+        const y = H * 0.52 + Math.sin(x * freq + volPhase + shift) * amp * env + Math.cos(x * freq * 1.9 - volPhase * 1.2) * (amp * 0.3);
+        if (x === 0) vCtx.moveTo(x, y);
+        else vCtx.lineTo(x, y);
+      }
+      vCtx.strokeStyle = color;
+      vCtx.lineWidth = 2;
+      vCtx.stroke();
+      if (fillAlpha) {
+        vCtx.lineTo(W, H);
+        vCtx.lineTo(0, H);
+        vCtx.closePath();
+        const g = vCtx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, fillAlpha);
+        g.addColorStop(1, "rgba(20,184,166,0)");
+        vCtx.fillStyle = g;
+        vCtx.fill();
+      }
+    };
 
-      drawCurve("rgba(251,113,133,0.55)", 17, 0.032, 1.4, null);
-      drawCurve("#14b8a6", 11, 0.026, 0, "rgba(20,184,166,0.22)");
-      requestAnimationFrame(drawVolWave);
-    }
-    drawVolWave();
+    drawCurve("rgba(251,113,133,0.55)", 17, 0.032, 1.4, null);
+    drawCurve("#14b8a6", 11, 0.026, 0, "rgba(20,184,166,0.22)");
+    volRaf = requestAnimationFrame(drawVolWave);
   }
+
+  if (volCanvas) {
+    if (prefersReduced) {
+      volVisible = true;
+      drawVolWave();
+    } else if ("IntersectionObserver" in window) {
+      new IntersectionObserver((entries) => {
+        volVisible = entries[0].isIntersecting;
+        if (volVisible && !volRaf && pageVisible) volRaf = requestAnimationFrame(drawVolWave);
+      }).observe(volCanvas);
+    } else {
+      volRaf = requestAnimationFrame(drawVolWave);
+    }
+  }
+
+  // Pause marquee animation when off-screen to save mobile battery & GPU
+  const marqueeBand = document.querySelector(".marquee-band");
+  if (marqueeBand && "IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => {
+      marqueeBand.classList.toggle("is-paused", !entries[0].isIntersecting);
+    }).observe(marqueeBand);
+  }
+
+  // Pause all rAF loops when browser tab is hidden (Android/iOS backgrounding)
+  document.addEventListener("visibilitychange", () => {
+    pageVisible = !document.hidden;
+    if (pageVisible) {
+      startCursorLoop();
+      if (!bgRaf && !prefersReduced) bgRaf = requestAnimationFrame(animateBackground);
+      if (!volRaf && volVisible && !prefersReduced) volRaf = requestAnimationFrame(drawVolWave);
+    }
+  });
 
   /* =====================================================================
      4. INTERACTIVE TOOLTIP & TIMESERIES CHART RENDERER
@@ -611,8 +693,8 @@
 
         <!-- Right outputs -->
         <rect x="720" y="34" width="184" height="56" rx="12" fill="#0d1527" stroke="#34d399" stroke-opacity="0.6" stroke-width="1.5"/>
-        <text x="738" y="57" font-size="12" font-weight="800" fill="#34d399">Balanced Portfolio</text>
-        <text x="738" y="74" font-size="10" fill="#c3cfe2">Matches your exact risk score</text>
+        <text x="738" y="57" font-size="12" font-weight="800" fill="#34d399">Analyst Consensus</text>
+        <text x="738" y="74" font-size="10" fill="#c3cfe2">3rd-party views (no advice)</text>
 
         <rect x="720" y="140" width="184" height="56" rx="12" fill="#0d1527" stroke="#818cf8" stroke-opacity="0.6" stroke-width="1.5"/>
         <text x="738" y="163" font-size="12" font-weight="800" fill="#a5b4fc">Crash-Tested Proof</text>
@@ -784,20 +866,40 @@
   const progressBar = document.getElementById("scroll-progress");
   const dots = document.querySelectorAll(".section-dots a");
   const sections = ["intro", "markets", "engine", "risk-lab"].map((id) => document.getElementById(id)).filter(Boolean);
+  let sectionTops = [];
+  let maxScroll = 1;
+  let scrollTicking = false;
+
+  function cacheSectionOffsets() {
+    maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    sectionTops = sections.map((s) => ({ id: s.id, top: s.offsetTop }));
+  }
 
   function updateScrollUI() {
-    const doc = document.documentElement;
-    const max = doc.scrollHeight - window.innerHeight;
-    const pct = max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0;
+    scrollTicking = false;
+    const y = window.scrollY || window.pageYOffset || 0;
+    const pct = Math.min(100, Math.max(0, (y / maxScroll) * 100));
     if (progressBar) progressBar.style.width = `${pct.toFixed(2)}%`;
 
-    let activeId = sections[0]?.id;
-    for (const s of sections) {
-      if (s.getBoundingClientRect().top <= window.innerHeight * 0.42) activeId = s.id;
+    const trigger = y + window.innerHeight * 0.42;
+    let activeId = sectionTops[0]?.id;
+    for (const s of sectionTops) {
+      if (s.top <= trigger) activeId = s.id;
     }
     dots.forEach((d) => d.classList.toggle("active", d.dataset.section === activeId));
   }
-  window.addEventListener("scroll", updateScrollUI, { passive: true });
+
+  cacheSectionOffsets();
+  window.addEventListener("load", () => {
+    cacheSectionOffsets();
+    updateScrollUI();
+  }, { passive: true });
+  window.addEventListener("scroll", () => {
+    if (!scrollTicking) {
+      scrollTicking = true;
+      requestAnimationFrame(updateScrollUI);
+    }
+  }, { passive: true });
   updateScrollUI();
 
   const revealObs = new IntersectionObserver((entries) => {
