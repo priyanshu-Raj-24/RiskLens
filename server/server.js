@@ -49,6 +49,7 @@ app.post("/api/insights", (req, res) => callEngine(res, "/insights", req.body));
 app.post("/api/fix", (req, res) => callEngine(res, "/fix", req.body));
 app.post("/api/explain", (req, res) => callEngine(res, "/explain", req.body));
 app.post("/api/analytics", (req, res) => callEngine(res, "/analytics", req.body));
+app.post("/api/consensus", (req, res) => callEngine(res, "/consensus", req.body));
 
 app.use("/api", (req, res) =>
   res.status(404).json({ error: `No route: ${req.method} ${req.originalUrl}` })

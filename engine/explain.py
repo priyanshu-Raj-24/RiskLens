@@ -71,11 +71,12 @@ def explain(client, result, profile):
         return {"source": "Template", "text": _template_text(facts, result, profile)}
 
     prompt = (
-        "Explain these portfolio results to a beginner in under 80 words, "
+        "Explain these portfolio analysis figures to a beginner in under 80 words, "
         "using short, everyday sentences. The fact labels are only for you: "
         "write natural English. Copy numbers exactly as written (including signs and units). "
         "Do not add or calculate numbers, write numbers as words, use multipliers like half or double, "
-        "or name stocks to buy or sell. "
+        "name stocks to buy or sell, or give any investment advice or recommendation. "
+        "This is strictly an analysis summary so the portfolio manager can decide. "
         "This is a replay, so say 'would have fallen', never 'fell'. "
         "Facts: " + json.dumps(facts)
     )

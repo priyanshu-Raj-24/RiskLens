@@ -16,6 +16,7 @@ from analytics import (
     load_fundamentals_snapshot,
 )
 from emergency_cash import set_aside
+from analyst_consensus import get_analyst_consensus
 from explain import explain
 from health_score import health_score, monthly, DATA_AS_OF, ETF_AS_OF, DATA_SOURCE, SECTORS, ETFS
 from optimizer import rebalance
@@ -205,3 +206,9 @@ def fix(data: HealthInput):
 def explain_route(data: HealthInput):
     result = run(data, rebalance)
     return result if "error" in result else explain(get_genai_client(), result, data.profile)
+
+
+@app.post("/consensus")
+def consensus_route(data: HealthInput):
+    """Return third-party analyst consensus for individual equity stocks (reference only)."""
+    return get_analyst_consensus(data.holdings)
