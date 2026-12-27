@@ -140,7 +140,6 @@
   };
 
   if (isFinePointer) {
-    let lastCard = null;
     document.addEventListener("pointermove", (e) => {
       const dx = e.clientX - mouseX;
       const dy = e.clientY - mouseY;
@@ -156,23 +155,18 @@
         startCursorLoop();
       }
 
-      const card = e.target && e.target.closest ? e.target.closest(".glass-card") : null;
+      const card = e.target?.closest?.(".surface");
       if (card) {
         const r = card.getBoundingClientRect();
         card.style.setProperty("--cx", `${mouseX - r.left}px`);
         card.style.setProperty("--cy", `${mouseY - r.top}px`);
-        lastCard = card;
-      } else if (lastCard) {
-        lastCard = null;
       }
 
       if (fxEnabled) {
-        const interactive = e.target && e.target.closest ? e.target.closest("a, button, input, [data-cursor]") : null;
-        const labelEl = e.target && e.target.closest ? e.target.closest("[data-cursor]") : null;
-        if (ring && dot) {
-          ring.classList.toggle("is-hover", Boolean(interactive));
-          dot.classList.toggle("is-hover", Boolean(interactive));
-        }
+        const interactive = e.target?.closest?.("a, button, input, [data-cursor]");
+        const labelEl = e.target?.closest?.("[data-cursor]");
+        ring?.classList.toggle("is-hover", Boolean(interactive));
+        dot?.classList.toggle("is-hover", Boolean(interactive));
         if (tag) {
           tag.textContent = labelEl ? labelEl.getAttribute("data-cursor") : `${Math.round(mouseX)}·${Math.round(mouseY)}`;
           tag.classList.add("visible");
@@ -632,7 +626,7 @@
     pulseGrid.innerHTML = featured.map((t, i) => {
       const up = t.chg >= 0;
       const col = up ? "#34d399" : "#fb7185";
-      return `<div class="glass-card stock-card reveal reveal-delay-${i % 4}" data-cursor="${escapeHtml(t.sec)}">
+      return `<div class="stock-row reveal reveal-delay-${i % 4}" data-cursor="${escapeHtml(t.sec)}">
         <div class="stock-card-top">
           <div>
             <div class="tk-sym" style="font-size:0.9rem;">${escapeHtml(t.sym)}</div>
