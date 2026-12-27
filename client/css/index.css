@@ -47,9 +47,8 @@ select:focus, input[type="number"]:focus {
   top: 72px;
 }
 .dual-score {
-  margin: 12px 0;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
+  margin: 14px 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
