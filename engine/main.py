@@ -9,6 +9,7 @@ from analytics import (
     overlap_and_lookthrough,
     efficient_frontier,
     walk_forward_backtest,
+    proof_suite,
     risk_metrics_suite,
     correlation_matrix_data,
     portfolio_history_backcast,
@@ -19,8 +20,10 @@ from emergency_cash import set_aside
 from analyst_consensus import get_analyst_consensus
 from explain import explain
 from health_score import health_score, monthly, DATA_AS_OF, ETF_AS_OF, DATA_SOURCE, SECTORS, ETFS
+from market_store import ensure_holdings_loaded, ensure_symbol_loaded, search_symbols
 from optimizer import rebalance
-from portfolio import parse_portfolio
+from portfolio import latest as portfolio_latest, parse_portfolio
+from replay import crash
 from risk_profile import risk_profile
 
 load_dotenv()
@@ -60,8 +63,13 @@ class HealthInput(BaseModel):
     cash: float
 
 
+class SymbolInput(BaseModel):
+    symbol: str
+
+
 def run(data, fn):
     try:
+        ensure_holdings_loaded(data.holdings, monthly, crash, SECTORS, portfolio_latest)
         kept, note = set_aside(data.holdings, data.cash)
         result = fn(kept, data.profile, 0)
     except ValueError as e:
@@ -144,10 +152,29 @@ def universe():
     return {"symbols": items, "as_of": DATA_AS_OF}
 
 
+@app.get("/search")
+def search(q: str = "", limit: int = 20):
+    """Search across saved ~103 stocks/ETFs + full 2,669 NSE equity master list."""
+    safe_limit = max(1, min(50, int(limit)))
+    return {"symbols": search_symbols(q, monthly, SECTORS, ETFS, safe_limit)}
+
+
+@app.post("/stock/ensure")
+def stock_ensure(data: SymbolInput):
+    """Ensure a valid NSE stock is loaded into runtime memory (cached on disk)."""
+    try:
+        return ensure_symbol_loaded(data.symbol, monthly, crash, SECTORS, portfolio_latest)
+    except ValueError as e:
+        return {"error": str(e)}
+    except Exception as e:
+        return {"error": f"Could not load '{data.symbol}': {e}"}
+
+
 @app.post("/insights")
 def insights(data: HealthInput):
     """Fast portfolio analytics suite (risk metrics, correlation matrix, history, flow, ratios)."""
     try:
+        ensure_holdings_loaded(data.holdings, monthly, crash, SECTORS, portfolio_latest)
         kept, _ = set_aside(data.holdings, data.cash)
     except ValueError as e:
         return {"error": str(e)}
@@ -176,6 +203,7 @@ def health(data: HealthInput):
 def analytics(data: HealthInput):
     """Stretch investor insights: overlap, efficient frontier, and walk-forward backtest."""
     try:
+        ensure_holdings_loaded(data.holdings, monthly, crash, SECTORS, portfolio_latest)
         kept, _ = set_aside(data.holdings, data.cash)
         reb = rebalance(kept, data.profile, 0)
     except ValueError as e:
@@ -191,6 +219,7 @@ def analytics(data: HealthInput):
         "overlap": overlap_and_lookthrough(kept),
         "frontier": efficient_frontier(held_symbols, reb["after_equity_weights"], before_eq),
         "backtest": walk_forward_backtest(kept, data.profile),
+        "proof_suite": proof_suite(kept, data.profile, reb["after_equity_weights"], 0),
         "as_of": DATA_AS_OF,
         "etf_as_of": ETF_AS_OF,
         "data_source": DATA_SOURCE,

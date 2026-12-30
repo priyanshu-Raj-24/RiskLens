@@ -42,6 +42,12 @@ async function callEngine(res, route, body) {
 app.get("/api/test", (req, res) => callEngine(res, "/test"));
 app.get("/api/sample", (req, res) => callEngine(res, "/sample"));
 app.get("/api/universe", (req, res) => callEngine(res, "/universe"));
+app.get("/api/search", (req, res) => {
+  const q = encodeURIComponent(String(req.query.q || ""));
+  const limit = encodeURIComponent(String(req.query.limit || 20));
+  callEngine(res, `/search?q=${q}&limit=${limit}`);
+});
+app.post("/api/stock/ensure", (req, res) => callEngine(res, "/stock/ensure", req.body));
 app.post("/api/profile", (req, res) => callEngine(res, "/profile", req.body));
 app.post("/api/upload", (req, res) => callEngine(res, "/upload", req.body));
 app.post("/api/health", (req, res) => callEngine(res, "/health", req.body));

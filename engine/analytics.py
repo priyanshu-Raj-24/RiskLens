@@ -125,14 +125,18 @@ def efficient_frontier(held_symbols, after_weights_dict, before_weights_dict=Non
 
     NOTE: Historical in-sample mean/covariance only — NOT a forecast.
     """
-    candidates = sorted(set(held_symbols) | set(ETFS))
+    # Filter gracefully to symbols with >=36 months of history (prevents new dynamic stocks from breaking frontier)
+    all_candidates = sorted(set(held_symbols) | set(ETFS))
+    r_all = monthly[all_candidates].pct_change(fill_method=None).iloc[1:]
+    candidates = [s for s in all_candidates if r_all[s].count() >= 36]
+    excluded = [s for s in all_candidates if s not in candidates]
     try:
         r = returns_of(candidates)
     except ValueError as e:
         return {"available": False, "reason": str(e)}
 
     if len(candidates) < 2:
-        return {"available": False, "reason": "Need at least 2 equity assets for a frontier chart."}
+        return {"available": False, "reason": "Need at least 2 equity assets with 36+ months data for a frontier chart."}
 
     cov = LedoitWolf().fit(r).covariance_ * 12
     mu = r.mean().values * 12
@@ -143,7 +147,8 @@ def efficient_frontier(held_symbols, after_weights_dict, before_weights_dict=Non
 
     gmv_ret = float(mu @ gmv_w)
     max_ret = float(np.max(mu))
-    targets = np.linspace(gmv_ret, max_ret * 0.99, 14)
+    top_ret = gmv_ret + max(0.0, (max_ret - gmv_ret) * 0.98)
+    targets = np.linspace(gmv_ret, top_ret, 14)
 
     curve = []
     for t in targets:
@@ -177,30 +182,53 @@ def efficient_frontier(held_symbols, after_weights_dict, before_weights_dict=Non
         add_marker("Before (equal-weighted held)", "#dc2626", counts)
 
     if after_weights_dict:
-        add_marker("After (optimized equity)", "#16a34a", after_weights_dict)
+        add_marker("Min-var model", "#34d399", after_weights_dict)
 
     if "NIFTYBEES.NS" in candidates:
-        add_marker("Nifty 50 ETF (proxy)", "#64748b", {"NIFTYBEES.NS": 1.0})
+        add_marker("Nifty 50 ETF (proxy)", "#38bdf8", {"NIFTYBEES.NS": 1.0})
+
+    note = "In-sample historical return vs volatility (Ledoit-Wolf shrinkage). Not a forecast."
+    if excluded:
+        note += f" Excluded (<36m data): {', '.join(excluded)}."
 
     return {
         "available": True,
         "curve": curve,
         "markers": markers,
         "months": int(len(r)),
-        "note": "In-sample historical return vs volatility (Ledoit-Wolf shrinkage). Not a forecast.",
+        "excluded": excluded,
+        "note": note,
     }
 
 
-def _series_metrics(index_series):
+def _series_metrics(index_series, rf_annual=0.065):
     rets = index_series.pct_change().dropna()
-    vol = float(rets.std() * np.sqrt(12) * 100) if len(rets) > 1 else 0.0
+    n_months = len(rets)
+    vol = float(rets.std() * np.sqrt(12) * 100) if n_months > 1 else 0.0
     dd = (1 - index_series / index_series.cummax()) * 100
     max_dd = float(dd.max())
     total_ret = float((index_series.iloc[-1] / index_series.iloc[0] - 1) * 100)
+    cagr = float(((index_series.iloc[-1] / index_series.iloc[0]) ** (12.0 / n_months) - 1) * 100) if n_months > 0 and index_series.iloc[0] > 0 else 0.0
+    rf_m = rf_annual / 12.0
+    excess = rets - rf_m
+    ann_std = float(rets.std() * np.sqrt(12)) if n_months > 1 else 0.0
+    sharpe = float((excess.mean() * 12) / ann_std) if ann_std > 0 else 0.0
+    down = excess[excess < 0]
+    down_std = float(np.sqrt(np.mean(down.values ** 2)) * np.sqrt(12)) if len(down) > 0 else 0.0
+    sortino = float((excess.mean() * 12) / down_std) if down_std > 0 else 0.0
+    calmar = float(cagr / max_dd) if max_dd > 0.1 else 0.0
+    win_rate = float((rets > 0).mean() * 100) if n_months > 0 else 0.0
     return {
         "realized_vol": round(vol, 1),
         "max_drawdown": round(max_dd, 1),
         "total_return": round(total_ret, 1),
+        "cagr": round(cagr, 1),
+        "sharpe": round(sharpe, 2),
+        "sortino": round(sortino, 2),
+        "calmar": round(calmar, 2),
+        "win_rate": round(win_rate, 0),
+        "best_month": round(float(rets.max() * 100), 1) if n_months > 0 else 0.0,
+        "worst_month": round(float(rets.min() * 100), 1) if n_months > 0 else 0.0,
     }
 
 
@@ -238,7 +266,15 @@ def walk_forward_backtest(holdings, profile):
     gold_val = float(h[h.asset_class == "gold"].value.sum())
     flat_val = float(h[h.asset_class.isin(["cash", "debt"])].value.sum())
     held_eq = list(eq.index)
-    universe = sorted(set(held_eq) | set(ETFS) | ({"GOLDBEES.NS"} if gold_val > 0 else set()))
+    # Gracefully skip newly listed holdings with <42 months so walk-forward still runs on covered core
+    raw_eq = sorted(set(held_eq) | set(ETFS))
+    r_check = monthly[raw_eq].pct_change(fill_method=None).iloc[1:]
+    eq_symbols = [s for s in raw_eq if r_check[s].count() >= 42]
+    excluded_bt = [s for s in raw_eq if s not in eq_symbols]
+    if len(eq_symbols) < 2 or "NIFTYBEES.NS" not in eq_symbols:
+        return {"available": False, "reason": "Insufficient common history (need 42+ months) for walk-forward backtest."}
+
+    universe = sorted(set(eq_symbols) | ({"GOLDBEES.NS"} if gold_val > 0 else set()))
 
     try:
         r = returns_of(universe)
@@ -253,7 +289,6 @@ def walk_forward_backtest(holdings, profile):
 
     train_end = 36
     test_r = r.iloc[train_end:]
-    eq_symbols = sorted(set(held_eq) | set(ETFS))
     etf_set = set(ETFS)
 
     # Static "before" portfolio weights across full portfolio (debt/cash return = 0%)
@@ -316,7 +351,186 @@ def walk_forward_backtest(holdings, profile):
         "window_note": (
             f"Expanding window ({train_end}+ months train), quarterly rebalance, "
             f"out-of-sample {dates[0]} to {dates[-1]} ({len(dates)} months). "
-            "Debt/cash held flat (0% return assumption)."
+            "Risk-free proxy: 6.5% p.a. Debt/cash held flat (0% return assumption)."
+            + (f" Excluded (<42m data): {', '.join(excluded_bt)}." if excluded_bt else "")
+        ),
+        "excluded": excluded_bt,
+    }
+
+
+def proof_suite(holdings, profile, after_weights_dict, cash=0.0):
+    """Additional quantitative proofs for the Proof & Backtest page.
+
+    Includes:
+    1) 1,000-scenario historical bootstrap (12-month horizon, seeded for reproducibility)
+    2) Real historical stress windows + hypothetical crash shock sensitivity
+    3) Rolling 12-month annualized volatility comparison
+    4) Diversification ratio, 95% monthly VaR/CVaR, and naive 1/N equal-weight check
+    """
+    h = pd.DataFrame(holdings) if holdings else pd.DataFrame(columns=["symbol", "asset_class", "value"])
+    if h.empty:
+        return {"available": False, "reason": "No holdings to evaluate."}
+
+    total = float(h.value.sum())
+    if total <= 0:
+        return {"available": False, "reason": "Portfolio value is zero."}
+
+    eq = h[h.asset_class == "equity"].groupby("symbol").value.sum()
+    gold_val = float(h[h.asset_class == "gold"].value.sum())
+    flat_val = float(h[h.asset_class.isin(["cash", "debt"])].value.sum())
+    target_eq_share = float(profile.get("target_equity", 0)) / 100.0
+    tolerance = float(profile.get("tolerance", 25))
+    other_pool = gold_val + flat_val
+    gold_after_share = (1.0 - target_eq_share) * (gold_val / other_pool) if other_pool > 0 else 0.0
+    gold_before_share = gold_val / total
+
+    # Build usable return universe (stocks with >= 36 months)
+    raw_eq = sorted(set(eq.index) | set(after_weights_dict.keys()) | {"NIFTYBEES.NS"})
+    r_check = monthly[raw_eq].pct_change(fill_method=None).iloc[1:]
+    usable_eq = [s for s in raw_eq if r_check[s].count() >= 36]
+    excluded = [s for s in raw_eq if s not in usable_eq]
+    if not usable_eq:
+        return {"available": False, "reason": "Need at least 36 months of return data for proof tests."}
+
+    need = sorted(set(usable_eq) | ({"GOLDBEES.NS"} if gold_val > 0 and "GOLDBEES.NS" in monthly.columns else set()))
+    aligned = monthly[need].pct_change(fill_method=None).iloc[1:].dropna()
+    if len(aligned) < 24:
+        return {"available": False, "reason": f"Only {len(aligned)} common months available (need 24+)."}
+
+    # Normalized equity weights for before / min-var / naive 1/N
+    eq_cov_total = float(sum(float(eq.get(s, 0.0)) for s in usable_eq))
+    b_eq_w = {s: (float(eq.get(s, 0.0)) / eq_cov_total if eq_cov_total > 0 else 0.0) for s in usable_eq}
+    a_tot = float(sum(after_weights_dict.get(s, 0.0) for s in usable_eq))
+    a_eq_w = {s: (float(after_weights_dict.get(s, 0.0)) / a_tot if a_tot > 0 else 0.0) for s in usable_eq}
+    eq_before_share = float(eq.sum()) / total
+    n_eq = len(usable_eq)
+    ew_w = {s: 1.0 / n_eq for s in usable_eq}
+
+    g_col = aligned["GOLDBEES.NS"] if "GOLDBEES.NS" in aligned.columns else pd.Series(0.0, index=aligned.index)
+    b_rets = sum(b_eq_w[s] * aligned[s] for s in usable_eq) * eq_before_share + g_col * gold_before_share
+    a_rets = sum(a_eq_w[s] * aligned[s] for s in usable_eq) * target_eq_share + g_col * gold_after_share
+    ew_rets = sum(ew_w[s] * aligned[s] for s in usable_eq) * target_eq_share + g_col * gold_after_share
+    m_rets = aligned["NIFTYBEES.NS"] if "NIFTYBEES.NS" in aligned.columns else b_rets
+
+    # 1) 1,000-scenario historical bootstrap (12-month horizon, reproducible seed)
+    rng = np.random.default_rng(42)
+    n_sims = 1000
+    idx_draws = rng.integers(0, len(aligned), size=(n_sims, 12))
+
+    def bootstrap_stats(ret_s):
+        arr = ret_s.values
+        paths = np.prod(1.0 + arr[idx_draws], axis=1) * 100.0
+        losses = paths < 100.0
+        breach = paths < (100.0 - tolerance)
+        return {
+            "p5": round(float(np.percentile(paths, 5)), 1),
+            "p10": round(float(np.percentile(paths, 10)), 1),
+            "median": round(float(np.percentile(paths, 50)), 1),
+            "p90": round(float(np.percentile(paths, 90)), 1),
+            "prob_loss": round(float(losses.mean() * 100), 1),
+            "prob_breach_tol": round(float(breach.mean() * 100), 1),
+        }
+
+    # 2) Stress scenario matrix (worst historical 6-mo window, worst single month, hypothetical shocks)
+    b_idx = (1.0 + b_rets).cumprod()
+    a_idx = (1.0 + a_rets).cumprod()
+    b_roll6 = (b_idx / b_idx.shift(6) - 1.0) * 100.0
+    a_roll6 = (a_idx / a_idx.shift(6) - 1.0) * 100.0
+    worst6_dt = str(b_roll6.idxmin())[:7] if b_roll6.notna().any() else "n/a"
+    worst1_dt = str(b_rets.idxmin())[:7]
+
+    def shock_fall(eq_sh, gold_sh, eq_drop, gold_move):
+        return round((eq_sh * eq_drop + gold_sh * gold_move) * 100, 1)
+
+    scenarios = [
+        {
+            "label": f"Worst 6-mo ({worst6_dt})",
+            "type": "Historical",
+            "before": round(float(b_roll6.loc[b_roll6.idxmin()]), 1) if b_roll6.notna().any() else 0.0,
+            "after": round(float(a_roll6.loc[b_roll6.idxmin()]), 1) if a_roll6.notna().any() else 0.0,
+        },
+        {
+            "label": f"Worst 1-mo ({worst1_dt})",
+            "type": "Historical",
+            "before": round(float(b_rets.min() * 100), 1),
+            "after": round(float(a_rets.loc[b_rets.idxmin()] * 100), 1),
+        },
+        {
+            "label": "−20% Equity shock",
+            "type": "Stress test",
+            "before": shock_fall(eq_before_share, gold_before_share, -0.20, 0.04),
+            "after": shock_fall(target_eq_share, gold_after_share, -0.20, 0.04),
+        },
+        {
+            "label": "−35% Crash shock",
+            "type": "Stress test",
+            "before": shock_fall(eq_before_share, gold_before_share, -0.35, 0.07),
+            "after": shock_fall(target_eq_share, gold_after_share, -0.35, 0.07),
+        },
+    ]
+
+    # 3) Rolling 12-month annualized volatility
+    rb_vol = (b_rets.rolling(12).std() * np.sqrt(12) * 100).dropna()
+    ra_vol = (a_rets.rolling(12).std() * np.sqrt(12) * 100).dropna()
+    rm_vol = (m_rets.rolling(12).std() * np.sqrt(12) * 100).dropna()
+    roll_dates = [str(d)[:7] for d in rb_vol.index]
+    months_lower_vol = int((ra_vol.values < rb_vol.values).sum()) if len(ra_vol) == len(rb_vol) else 0
+
+    # 4) Diversification ratio, VaR/CVaR (95% monthly), and 1/N equal-weight check
+    asset_vols = aligned[usable_eq].std() * np.sqrt(12)
+
+    def div_ratio(w_map, port_ret_s):
+        w_sum = sum(w_map.values())
+        if w_sum <= 0:
+            return None
+        weighted_vol = sum((w_map[s] / w_sum) * float(asset_vols[s]) for s in usable_eq)
+        p_vol = float(port_ret_s.std() * np.sqrt(12))
+        return round(weighted_vol / p_vol, 2) if p_vol > 0 else None
+
+    def tail_stats(ret_s):
+        q5 = float(np.percentile(ret_s.values, 5))
+        tail = ret_s.values[ret_s.values <= q5]
+        cvar = float(tail.mean()) if len(tail) > 0 else q5
+        return {
+            "var95": round(q5 * 100, 1),
+            "cvar95": round(cvar * 100, 1),
+            "ann_vol": round(float(ret_s.std() * np.sqrt(12) * 100), 1),
+            "ann_ret": round(float(ret_s.mean() * 12 * 100), 1),
+        }
+
+    # Effective number of stocks
+    def n_eff(w_map):
+        denom = sum(v * v for v in w_map.values())
+        return round(1.0 / denom, 1) if denom > 0 else 0.0
+
+    return {
+        "available": True,
+        "months": int(len(aligned)),
+        "excluded": excluded,
+        "bootstrap": {
+            "runs": n_sims,
+            "horizon_months": 12,
+            "tolerance": tolerance,
+            "before": bootstrap_stats(b_rets),
+            "after": bootstrap_stats(a_rets),
+        },
+        "scenarios": scenarios,
+        "rolling_vol": {
+            "dates": roll_dates,
+            "before": [round(float(x), 1) for x in rb_vol.values],
+            "after": [round(float(x), 1) for x in ra_vol.values],
+            "benchmark": [round(float(x), 1) for x in rm_vol.values],
+            "lower_vol_months": months_lower_vol,
+            "total_months": len(roll_dates),
+        },
+        "diagnostics": {
+            "before": {**tail_stats(b_rets), "div_ratio": div_ratio(b_eq_w, b_rets), "n_eff": n_eff(b_eq_w)},
+            "after": {**tail_stats(a_rets), "div_ratio": div_ratio(a_eq_w, a_rets), "n_eff": n_eff(a_eq_w)},
+            "equal_weight": {**tail_stats(ew_rets), "div_ratio": div_ratio(ew_w, ew_rets), "n_eff": n_eff(ew_w)},
+        },
+        "note": (
+            f"Computed over {len(aligned)} common historical months (bootstrap uses fixed seed 42, 1,000 draws). "
+            "Stress tests assume debt/cash stay flat and gold hedges equities modestly. Not a forecast or recommendation."
         ),
     }
 
