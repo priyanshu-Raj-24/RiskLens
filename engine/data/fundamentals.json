@@ -1,0 +1,267 @@
+{
+  "as_of": "2026-12-30",
+  "source": "Yahoo Finance (yfinance, free local snapshot)",
+  "symbols": {
+    "RELIANCE.NS": {
+      "pe": 20.1,
+      "pb": 1.75,
+      "roe_pct": 8.8,
+      "debt_to_equity": 44.3,
+      "dividend_yield_pct": 0.49,
+      "market_cap_cr": 1652864.0,
+      "last_price": 1221.4
+    },
+    "TCS.NS": {
+      "pe": 17.4,
+      "pb": 7.56,
+      "roe_pct": 45.6,
+      "debt_to_equity": 9.8,
+      "dividend_yield_pct": 1.94,
+      "market_cap_cr": 899674.0,
+      "last_price": 2486.6
+    },
+    "INFY.NS": {
+      "pe": 14.5,
+      "pb": 4.52,
+      "roe_pct": 30.0,
+      "debt_to_equity": 8.6,
+      "dividend_yield_pct": 4.78,
+      "market_cap_cr": 440712.0,
+      "last_price": 1088.0
+    },
+    "HCLTECH.NS": {
+      "pe": 20.8,
+      "pb": 5.07,
+      "roe_pct": 24.6,
+      "debt_to_equity": 7.9,
+      "dividend_yield_pct": 3.43,
+      "market_cap_cr": 379604.0,
+      "last_price": 1402.5
+    },
+    "HDFCBANK.NS": {
+      "pe": 18.4,
+      "pb": 2.13,
+      "roe_pct": 11.0,
+      "debt_to_equity": null,
+      "dividend_yield_pct": 1.53,
+      "market_cap_cr": 1298436.0,
+      "last_price": 841.3
+    },
+    "ICICIBANK.NS": {
+      "pe": 20.1,
+      "pb": 3.01,
+      "roe_pct": 16.5,
+      "debt_to_equity": null,
+      "dividend_yield_pct": 0.73,
+      "market_cap_cr": 1178667.0,
+      "last_price": 1639.9
+    },
+    "SBIN.NS": {
+      "pe": 11.0,
+      "pb": 1.48,
+      "roe_pct": 14.7,
+      "debt_to_equity": null,
+      "dividend_yield_pct": 1.6,
+      "market_cap_cr": 996353.0,
+      "last_price": 1079.4
+    },
+    "AXISBANK.NS": {
+      "pe": 14.6,
+      "pb": 1.88,
+      "roe_pct": 13.9,
+      "debt_to_equity": null,
+      "dividend_yield_pct": 7.0,
+      "market_cap_cr": 434709.0,
+      "last_price": 1394.9
+    },
+    "KOTAKBANK.NS": {
+      "pe": 24.1,
+      "pb": 2.65,
+      "roe_pct": 11.8,
+      "debt_to_equity": null,
+      "dividend_yield_pct": 13.0,
+      "market_cap_cr": 517161.0,
+      "last_price": 519.75
+    },
+    "BAJFINANCE.NS": {
+      "pe": 31.3,
+      "pb": 5.5,
+      "roe_pct": 19.0,
+      "debt_to_equity": 342.4,
+      "dividend_yield_pct": 0.5,
+      "market_cap_cr": 689960.0,
+      "last_price": 1088.6
+    },
+    "HINDUNILVR.NS": {
+      "pe": 47.6,
+      "pb": 10.31,
+      "roe_pct": 21.6,
+      "debt_to_equity": 3.4,
+      "dividend_yield_pct": 1.91,
+      "market_cap_cr": 503306.0,
+      "last_price": 2142.1
+    },
+    "ITC.NS": {
+      "pe": 19.7,
+      "pb": 5.23,
+      "roe_pct": 26.8,
+      "debt_to_equity": 0.7,
+      "dividend_yield_pct": 5.37,
+      "market_cap_cr": 372480.0,
+      "last_price": 297.2
+    },
+    "NESTLEIND.NS": {
+      "pe": 61.0,
+      "pb": 43.06,
+      "roe_pct": 79.9,
+      "debt_to_equity": 8.0,
+      "dividend_yield_pct": 0.93,
+      "market_cap_cr": 248965.0,
+      "last_price": 1291.1
+    },
+    "SUNPHARMA.NS": {
+      "pe": 46.9,
+      "pb": 5.76,
+      "roe_pct": 13.1,
+      "debt_to_equity": 3.6,
+      "dividend_yield_pct": 0.74,
+      "market_cap_cr": 514609.0,
+      "last_price": 2144.8
+    },
+    "CIPLA.NS": {
+      "pe": 41.5,
+      "pb": 3.45,
+      "roe_pct": 8.3,
+      "debt_to_equity": 2.0,
+      "dividend_yield_pct": 0.86,
+      "market_cap_cr": 122210.0,
+      "last_price": 1512.7
+    },
+    "DRREDDY.NS": {
+      "pe": 39.9,
+      "pb": 2.89,
+      "roe_pct": 7.3,
+      "debt_to_equity": 18.6,
+      "dividend_yield_pct": 0.59,
+      "market_cap_cr": 111798.0,
+      "last_price": 1341.0
+    },
+    "MARUTI.NS": {
+      "pe": 30.6,
+      "pb": 3.78,
+      "roe_pct": 12.9,
+      "debt_to_equity": 0.1,
+      "dividend_yield_pct": 1.08,
+      "market_cap_cr": 411584.0,
+      "last_price": 13091.0
+    },
+    "M&M.NS": {
+      "pe": 19.9,
+      "pb": 3.92,
+      "roe_pct": 20.1,
+      "debt_to_equity": 133.3,
+      "dividend_yield_pct": 0.95,
+      "market_cap_cr": 412354.0,
+      "last_price": 3434.1
+    },
+    "LT.NS": {
+      "pe": 32.3,
+      "pb": 5.1,
+      "roe_pct": 17.9,
+      "debt_to_equity": 105.3,
+      "dividend_yield_pct": 0.91,
+      "market_cap_cr": 576770.0,
+      "last_price": 4191.9
+    },
+    "ULTRACEMCO.NS": {
+      "pe": 39.0,
+      "pb": 4.67,
+      "roe_pct": 11.5,
+      "debt_to_equity": 37.7,
+      "dividend_yield_pct": 2.05,
+      "market_cap_cr": 343291.0,
+      "last_price": 11674.0
+    },
+    "NTPC.NS": {
+      "pe": 10.3,
+      "pb": 1.43,
+      "roe_pct": 14.5,
+      "debt_to_equity": 126.0,
+      "dividend_yield_pct": 2.92,
+      "market_cap_cr": 305397.0,
+      "last_price": 314.95
+    },
+    "POWERGRID.NS": {
+      "pe": 15.4,
+      "pb": 2.34,
+      "roe_pct": 15.7,
+      "debt_to_equity": 145.8,
+      "dividend_yield_pct": 2.81,
+      "market_cap_cr": 249721.0,
+      "last_price": 268.5
+    },
+    "ONGC.NS": {
+      "pe": 5.5,
+      "pb": 0.67,
+      "roe_pct": 12.1,
+      "debt_to_equity": 42.2,
+      "dividend_yield_pct": 9.84,
+      "market_cap_cr": 269973.0,
+      "last_price": 214.6
+    },
+    "BHARTIARTL.NS": {
+      "pe": 38.7,
+      "pb": 7.76,
+      "roe_pct": 21.4,
+      "debt_to_equity": 100.0,
+      "dividend_yield_pct": 1.23,
+      "market_cap_cr": 1227362.0,
+      "last_price": 1967.1
+    },
+    "TITAN.NS": {
+      "pe": 59.9,
+      "pb": 23.06,
+      "roe_pct": 45.3,
+      "debt_to_equity": 218.6,
+      "dividend_yield_pct": 0.31,
+      "market_cap_cr": 420968.0,
+      "last_price": 4744.3
+    },
+    "ASIANPAINT.NS": {
+      "pe": 48.2,
+      "pb": 10.73,
+      "roe_pct": 23.0,
+      "debt_to_equity": 20.5,
+      "dividend_yield_pct": 1.17,
+      "market_cap_cr": 233290.0,
+      "last_price": 2434.0
+    },
+    "TATASTEEL.NS": {
+      "pe": 16.9,
+      "pb": 1.89,
+      "roe_pct": 11.7,
+      "debt_to_equity": 96.9,
+      "dividend_yield_pct": 2.53,
+      "market_cap_cr": 196394.0,
+      "last_price": 157.47
+    },
+    "NIFTYBEES.NS": {
+      "pe": 21.4,
+      "pb": null,
+      "roe_pct": null,
+      "debt_to_equity": null,
+      "dividend_yield_pct": null,
+      "market_cap_cr": null,
+      "last_price": 287.85
+    },
+    "JUNIORBEES.NS": {
+      "pe": 17.5,
+      "pb": null,
+      "roe_pct": null,
+      "debt_to_equity": null,
+      "dividend_yield_pct": null,
+      "market_cap_cr": null,
+      "last_price": 769.53
+    }
+  }
+}
