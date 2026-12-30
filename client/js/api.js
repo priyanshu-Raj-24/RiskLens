@@ -267,7 +267,7 @@ function initGlobalTooltip() {
             if (dot) {
               dot.setAttribute("cx", best.cx.toFixed(1));
               dot.setAttribute("cy", best.cy.toFixed(1));
-              dot.setAttribute("fill", best.color || "#14b8a6");
+              dot.setAttribute("fill", best.color || "#10B981");
               dot.setAttribute("visibility", "visible");
             }
             const lines = [
@@ -302,7 +302,15 @@ function initGlobalTooltip() {
   });
 }
 
+function applySavedTheme() {
+  const mode = localStorage.getItem("rl-theme") || "dark";
+  document.documentElement.setAttribute("data-theme", mode === "light" ? "light" : "dark");
+  const lbl = document.getElementById("rl-theme-label");
+  if (lbl) lbl.textContent = mode === "light" ? "Carbon Dark" : "Warm Stone";
+}
+
 function initShell(activeFile) {
+  applySavedTheme();
   initGlobalTooltip();
   const blocked = firstIncompleteBefore(activeFile);
   if (blocked) {
@@ -320,17 +328,9 @@ function initShell(activeFile) {
   if (top) {
     top.innerHTML = `
       <aside class="rl-sidebar" aria-label="RiskLens navigation">
-        <a class="rl-brand" href="dashboard.html">
-          <span class="rl-brand-mark">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#03211e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 17l5-5 4 4 7-8"/>
-              <circle cx="20" cy="8" r="1.5" fill="#03211e"/>
-            </svg>
-          </span>
-          <span class="rl-brand-text">
-            <span class="rl-brand-name">RiskLens</span>
-            <span class="rl-brand-sub">Portfolio Terminal</span>
-          </span>
+        <a class="rl-brand" href="dashboard.html" aria-label="RiskLens">
+          <img src="logo-dark.svg" alt="RiskLens" class="rl-wordmark logo-dark" width="168" height="42">
+          <img src="logo-light.svg" alt="RiskLens" class="rl-wordmark logo-light" width="168" height="42">
         </a>
         <div class="rl-rail-label">Workflow</div>
         <nav class="stepper" aria-label="Demo steps"></nav>
@@ -344,11 +344,22 @@ function initShell(activeFile) {
           <span>RiskLens</span><span>/</span><strong>Step ${stepIdx + 1}: ${escapeHtml(currentLabel)}</strong>
         </div>
         <div class="rl-topbar-chips">
+          <button type="button" class="rl-theme-btn" id="rl-theme-btn" title="Switch Carbon &amp; Emerald / Warm Stone &amp; Forest">
+            <span id="rl-theme-label">${(localStorage.getItem("rl-theme") || "dark") === "light" ? "Carbon Dark" : "Warm Stone"}</span>
+          </button>
           <span class="rl-chip"><span class="dot"></span>Offline Ready</span>
           <span class="rl-chip">NSE Saved Data</span>
         </div>
       </div>
       ${gateMsg ? `<div id="gate-banner-wrap"><div class="banner warn" id="gate-banner">${escapeHtml(gateMsg)}</div></div>` : ""}`;
+    const tb = document.getElementById("rl-theme-btn");
+    if (tb) {
+      tb.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+        localStorage.setItem("rl-theme", next);
+        applySavedTheme();
+      });
+    }
     refreshStepper(activeFile);
   }
   const foot = document.getElementById("shell-foot");
@@ -378,12 +389,12 @@ function renderDrawdownSVG(dates, seriesList) {
   for (let i = 0; i <= ticks; i++) {
     const val = (maxY / ticks) * i;
     const yy = y(val);
-    grid += `<line x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}" stroke="#1f2e4d" stroke-width="1"/>`;
-    grid += `<text x="${P.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#8fa1bf">${val === 0 ? "0%" : "-" + val.toFixed(0) + "%"}</text>`;
+    grid += `<line x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}" stroke="#27272A" stroke-width="1"/>`;
+    grid += `<text x="${P.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#A1A1AA">${val === 0 ? "0%" : "-" + val.toFixed(0) + "%"}</text>`;
   }
 
   const xLabels = [0, Math.floor((n - 1) / 2), n - 1].map((idx) =>
-    `<text x="${x(idx)}" y="${H - 10}" text-anchor="${idx === 0 ? "start" : idx === n - 1 ? "end" : "middle"}" font-size="11" fill="#8fa1bf">${escapeHtml(dates[idx])}</text>`
+    `<text x="${x(idx)}" y="${H - 10}" text-anchor="${idx === 0 ? "start" : idx === n - 1 ? "end" : "middle"}" font-size="11" fill="#A1A1AA">${escapeHtml(dates[idx])}</text>`
   ).join("");
 
   const paths = valid.map((s) => {
@@ -407,7 +418,7 @@ function renderDrawdownSVG(dates, seriesList) {
     note: "Peak-to-trough drawdown",
   });
   const snapDots = valid.map((s) =>
-    `<circle class="rl-snap-dot" r="5" fill="${s.color}" stroke="#080d1a" stroke-width="1.8" visibility="hidden"/>`
+    `<circle class="rl-snap-dot" r="5" fill="${s.color}" stroke="#09090B" stroke-width="1.8" visibility="hidden"/>`
   ).join("");
 
   return `
@@ -415,7 +426,7 @@ function renderDrawdownSVG(dates, seriesList) {
     <div class="chart-wrap">
       <svg class="chart" viewBox="0 0 ${W} ${H}" data-chart-id="${chartId}" role="img" aria-label="March 2020 drawdown chart">
         ${grid}${paths}${xLabels}
-        <line class="rl-crosshair" y1="${P.t}" y2="${P.t + ih}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3" visibility="hidden"/>
+        <line class="rl-crosshair" y1="${P.t}" y2="${P.t + ih}" stroke="#A1A1AA" stroke-width="1" stroke-dasharray="3,3" visibility="hidden"/>
         ${snapDots}
         <rect x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair;"/>
       </svg>
@@ -426,8 +437,8 @@ function renderAssetDonutSVG(assetMix, targetEquity) {
   const palette = {
     equity: "#1d4ed8",
     debt: "#16a34a",
-    gold: "#d97706",
-    cash: "#64748b",
+    gold: "#CA8A04",
+    cash: "#71717A",
   };
   const items = ["equity", "debt", "gold", "cash"]
     .map((k) => ({ key: k, pct: Number(assetMix?.[k]?.pct || 0), val: Number(assetMix?.[k]?.value || 0), color: palette[k] }));
@@ -454,10 +465,10 @@ function renderAssetDonutSVG(assetMix, targetEquity) {
   return `
     <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;">
       <svg width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="Asset allocation donut chart">
-        <circle cx="70" cy="70" r="${r}" fill="none" stroke="#1f2e4d" stroke-width="20"/>
+        <circle cx="70" cy="70" r="${r}" fill="none" stroke="#27272A" stroke-width="20"/>
         ${arcs}
-        <text x="70" y="67" text-anchor="middle" font-size="11" fill="#8fa1bf">Target eq</text>
-        <text x="70" y="84" text-anchor="middle" font-size="15" font-weight="700" fill="#f1f5f9">${escapeHtml(targetEquity)}%</text>
+        <text x="70" y="67" text-anchor="middle" font-size="11" fill="#A1A1AA">Target eq</text>
+        <text x="70" y="84" text-anchor="middle" font-size="15" font-weight="700" fill="#FAFAFA">${escapeHtml(targetEquity)}%</text>
       </svg>
       <div style="flex:1;min-width:200px;">${legend}</div>
     </div>`;
@@ -481,18 +492,18 @@ function renderFrontierSVG(frontier) {
   for (let i = 0; i <= 4; i++) {
     const rv = minY + ((maxY - minY) / 4) * i;
     const yy = y(rv);
-    grid += `<line x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}" stroke="#1f2e4d" stroke-width="1"/>`;
-    grid += `<text x="${P.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#8fa1bf">${rv.toFixed(0)}%</text>`;
+    grid += `<line x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}" stroke="#27272A" stroke-width="1"/>`;
+    grid += `<text x="${P.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#A1A1AA">${rv.toFixed(0)}%</text>`;
     const xv = minX + ((maxX - minX) / 4) * i;
     const xx = x(xv);
-    grid += `<text x="${xx}" y="${H - 18}" text-anchor="middle" font-size="11" fill="#8fa1bf">${xv.toFixed(0)}%</text>`;
+    grid += `<text x="${xx}" y="${H - 18}" text-anchor="middle" font-size="11" fill="#A1A1AA">${xv.toFixed(0)}%</text>`;
   }
 
   const curveD = frontier.curve.map((p, i) => `${i === 0 ? "M" : "L"}${x(p.vol).toFixed(1)},${y(p.ret).toFixed(1)}`).join(" ");
   const dots = (frontier.markers || []).map((m) => {
     const tip = `${m.label}\nVolatility||${m.vol}%\nHistorical Return||${m.ret}%\n~In-sample only, not a forecast`;
     return `<g>
-      <circle cx="${x(m.vol).toFixed(1)}" cy="${y(m.ret).toFixed(1)}" r="7" fill="${m.color}" stroke="#080d1a" stroke-width="1.8" data-tip="${escapeHtml(tip)}"/>
+      <circle cx="${x(m.vol).toFixed(1)}" cy="${y(m.ret).toFixed(1)}" r="7" fill="${m.color}" stroke="#09090B" stroke-width="1.8" data-tip="${escapeHtml(tip)}"/>
       <text x="${(x(m.vol) + 10).toFixed(1)}" y="${(y(m.ret) + 4).toFixed(1)}" font-size="11" font-weight="600" fill="${m.color}">${escapeHtml(m.label)} (${m.vol}%, ${m.ret}%)</text>
     </g>`;
   }).join("");
@@ -500,7 +511,7 @@ function renderFrontierSVG(frontier) {
   const fPoints = [
     ...frontier.curve.map((p) => ({
       cx: x(p.vol), cy: y(p.ret), vol: p.vol, ret: p.ret,
-      label: "Efficient frontier point", color: "#14b8a6",
+      label: "Efficient frontier point", color: "#10B981",
     })),
     ...(frontier.markers || []).map((m) => ({
       cx: x(m.vol), cy: y(m.ret), vol: m.vol, ret: m.ret,
@@ -513,11 +524,11 @@ function renderFrontierSVG(frontier) {
     <div class="chart-wrap">
       <svg class="chart" viewBox="0 0 ${W} ${H}" data-chart-id="${chartId}" role="img" aria-label="Historical efficient frontier chart">
         ${grid}
-        <path d="${curveD}" fill="none" stroke="#14b8a6" stroke-width="2.6"/>
+        <path d="${curveD}" fill="none" stroke="#10B981" stroke-width="2.6"/>
         ${dots}
-        <circle class="rl-snap-dot" r="7.5" fill="#14b8a6" stroke="#ffffff" stroke-width="2" visibility="hidden"/>
-        <text x="${P.l + iw / 2}" y="${H - 2}" text-anchor="middle" font-size="11" fill="#8fa1bf">Annualized Volatility (%)</text>
-        <text x="14" y="${P.t + ih / 2}" text-anchor="middle" font-size="11" fill="#8fa1bf" transform="rotate(-90 14 ${P.t + ih / 2})">Annualized Return (%)</text>
+        <circle class="rl-snap-dot" r="7.5" fill="#10B981" stroke="#ffffff" stroke-width="2" visibility="hidden"/>
+        <text x="${P.l + iw / 2}" y="${H - 2}" text-anchor="middle" font-size="11" fill="#A1A1AA">Annualized Volatility (%)</text>
+        <text x="14" y="${P.t + ih / 2}" text-anchor="middle" font-size="11" fill="#A1A1AA" transform="rotate(-90 14 ${P.t + ih / 2})">Annualized Return (%)</text>
         <rect x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair;"/>
       </svg>
     </div>`;
@@ -541,11 +552,11 @@ function renderBacktestSVG(dates, seriesList) {
   for (let i = 0; i <= 4; i++) {
     const val = minY + ((maxY - minY) / 4) * i;
     const yy = y(val);
-    grid += `<line x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}" stroke="#1f2e4d" stroke-width="1"/>`;
-    grid += `<text x="${P.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#8fa1bf">₹${val.toFixed(0)}</text>`;
+    grid += `<line x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}" stroke="#27272A" stroke-width="1"/>`;
+    grid += `<text x="${P.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#A1A1AA">₹${val.toFixed(0)}</text>`;
   }
   const xLabels = [0, Math.floor((n - 1) / 2), n - 1].map((idx) =>
-    `<text x="${x(idx)}" y="${H - 10}" text-anchor="${idx === 0 ? "start" : idx === n - 1 ? "end" : "middle"}" font-size="11" fill="#8fa1bf">${escapeHtml(dates[idx])}</text>`
+    `<text x="${x(idx)}" y="${H - 10}" text-anchor="${idx === 0 ? "start" : idx === n - 1 ? "end" : "middle"}" font-size="11" fill="#A1A1AA">${escapeHtml(dates[idx])}</text>`
   ).join("");
   const paths = valid.map((s) => {
     const d = s.values.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
@@ -567,7 +578,7 @@ function renderBacktestSVG(dates, seriesList) {
     note: "Out-of-sample ₹100 index",
   });
   const snapDots = valid.map((s) =>
-    `<circle class="rl-snap-dot" r="5" fill="${s.color}" stroke="#080d1a" stroke-width="1.8" visibility="hidden"/>`
+    `<circle class="rl-snap-dot" r="5" fill="${s.color}" stroke="#09090B" stroke-width="1.8" visibility="hidden"/>`
   ).join("");
 
   return `
@@ -575,7 +586,7 @@ function renderBacktestSVG(dates, seriesList) {
     <div class="chart-wrap">
       <svg class="chart" viewBox="0 0 ${W} ${H}" data-chart-id="${chartId}" role="img" aria-label="Walk-forward backtest growth of 100 chart">
         ${grid}${paths}${xLabels}
-        <line class="rl-crosshair" y1="${P.t}" y2="${P.t + ih}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3" visibility="hidden"/>
+        <line class="rl-crosshair" y1="${P.t}" y2="${P.t + ih}" stroke="#A1A1AA" stroke-width="1" stroke-dasharray="3,3" visibility="hidden"/>
         ${snapDots}
         <rect x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair;"/>
       </svg>
@@ -610,7 +621,7 @@ function renderRadarSVG(subscores, weightsUsed = {}, headlineScore = null) {
   let grid = "";
   for (const level of [0.25, 0.5, 0.75, 1.0]) {
     const poly = axes.map((_, i) => pt(i, level).map((v) => v.toFixed(1)).join(",")).join(" ");
-    grid += `<polygon points="${poly}" fill="none" stroke="#24324f" stroke-width="1"/>`;
+    grid += `<polygon points="${poly}" fill="none" stroke="#27272A" stroke-width="1"/>`;
   }
   const outerPoly = axes.map((_, i) => pt(i, 1).map((v) => v.toFixed(1)).join(",")).join(" ");
 
@@ -620,9 +631,9 @@ function renderRadarSVG(subscores, weightsUsed = {}, headlineScore = null) {
     const val = subscores?.[name];
     const display = val === undefined ? "n/a" : `${val}`;
     return `
-      <line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#24324f" stroke-width="1"/>
-      <text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#cbd5e1">${escapeHtml(name)}</text>
-      <text x="${lx.toFixed(1)}" y="${(ly + 11).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="${val === undefined ? "#64748b" : val >= 75 ? "#34d399" : val >= 45 ? "#fbbf24" : "#fb7185"}">${display}</text>`;
+      <line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#27272A" stroke-width="1"/>
+      <text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#D4D4D8">${escapeHtml(name)}</text>
+      <text x="${lx.toFixed(1)}" y="${(ly + 11).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="${val === undefined ? "#71717A" : val >= 75 ? "#34d399" : val >= 45 ? "#EAB308" : "#fb7185"}">${display}</text>`;
   }).join("");
 
   const dataPts = axes.map((name, i) => {
@@ -636,14 +647,14 @@ function renderRadarSVG(subscores, weightsUsed = {}, headlineScore = null) {
     const val = subscores?.[name];
     const w = weightsUsed?.[name];
     const dotTip = `${name}\nScore||${val === undefined ? "not applicable" : val + "/100"}${w !== undefined ? `\nWeight||${w}%` : ""}\n~Move cursor inside pentagon for all 5`;
-    return `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="6" fill="#14b8a6" stroke="#080d1a" stroke-width="1.8" data-tip="${escapeHtml(dotTip)}"/>`;
+    return `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="6" fill="#10B981" stroke="#09090B" stroke-width="1.8" data-tip="${escapeHtml(dotTip)}"/>`;
   }).join("");
 
   return `
     <svg viewBox="0 0 330 295" style="width:100%;max-width:340px;display:block;margin:0 auto;" role="img" aria-label="Five-axis portfolio health radar">
       <polygon points="${outerPoly}" fill="transparent" data-tip="${escapeHtml(allTip)}"/>
       ${grid}${spokes}
-      <polygon class="radar-pentagon" points="${polyStr}" fill="rgba(20,184,166,0.24)" stroke="#14b8a6" stroke-width="2.4" stroke-linejoin="round" data-tip="${escapeHtml(allTip)}"/>
+      <polygon class="radar-pentagon" points="${polyStr}" fill="rgba(16, 185, 129,0.24)" stroke="#10B981" stroke-width="2.4" stroke-linejoin="round" data-tip="${escapeHtml(allTip)}"/>
       ${dots}
     </svg>`;
 }
@@ -672,23 +683,23 @@ function renderHistorySVG(history, rangeKey = "ALL", showBench = true) {
   for (let i = 0; i <= 4; i++) {
     const val = minY + ((maxY - minY) / 4) * i;
     const yy = y(val);
-    grid += `<line x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}" stroke="#1f2e4d" stroke-width="1"/>`;
-    grid += `<text x="${P.l - 8}" y="${yy + 4}" text-anchor="end" font-size="10.5" fill="#8fa1bf">${fmtINR(val)}</text>`;
+    grid += `<line x1="${P.l}" y1="${yy}" x2="${W - P.r}" y2="${yy}" stroke="#27272A" stroke-width="1"/>`;
+    grid += `<text x="${P.l - 8}" y="${yy + 4}" text-anchor="end" font-size="10.5" fill="#A1A1AA">${fmtINR(val)}</text>`;
   }
 
   const lineP = port.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const areaP = `${lineP} L${x(n - 1).toFixed(1)},${(P.t + ih).toFixed(1)} L${x(0).toFixed(1)},${(P.t + ih).toFixed(1)} Z`;
   const lineB = bench.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const xLabels = [0, Math.floor((n - 1) / 2), n - 1].map((idx) =>
-    `<text x="${x(idx)}" y="${H - 9}" text-anchor="${idx === 0 ? "start" : idx === n - 1 ? "end" : "middle"}" font-size="10.5" fill="#8fa1bf">${escapeHtml(dates[idx].slice(0, 7))}</text>`
+    `<text x="${x(idx)}" y="${H - 9}" text-anchor="${idx === 0 ? "start" : idx === n - 1 ? "end" : "middle"}" font-size="10.5" fill="#A1A1AA">${escapeHtml(dates[idx].slice(0, 7))}</text>`
   ).join("");
 
   const pChg = ((port[port.length - 1] / port[0] - 1) * 100).toFixed(1);
   const bChg = ((bench[bench.length - 1] / bench[0] - 1) * 100).toFixed(1);
 
   const histSeries = [
-    { label: "Your mix", values: port, color: "#14b8a6" },
-    ...(showBench ? [{ label: "Nifty 50 ETF proxy", values: bench, color: "#38bdf8" }] : []),
+    { label: "Your mix", values: port, color: "#10B981" },
+    ...(showBench ? [{ label: "Nifty 50 ETF proxy", values: bench, color: "#EAB308" }] : []),
   ];
   const chartId = registerChart({
     type: "timeseries",
@@ -699,28 +710,28 @@ function renderHistorySVG(history, rangeKey = "ALL", showBench = true) {
     note: "Backcast of current mix",
   });
   const snapDots = histSeries.map((s) =>
-    `<circle class="rl-snap-dot" r="5" fill="${s.color}" stroke="#080d1a" stroke-width="1.8" visibility="hidden"/>`
+    `<circle class="rl-snap-dot" r="5" fill="${s.color}" stroke="#09090B" stroke-width="1.8" visibility="hidden"/>`
   ).join("");
 
   return `
     <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:0.84rem;margin-bottom:8px;">
-      <span><span style="display:inline-block;width:12px;height:3px;background:#14b8a6;vertical-align:middle;margin-right:6px;"></span>Your mix (${Number(pChg) >= 0 ? "+" : ""}${pChg}%)</span>
-      ${showBench ? `<span><span style="display:inline-block;width:12px;height:3px;background:#38bdf8;vertical-align:middle;margin-right:6px;"></span>Nifty 50 ETF proxy (${Number(bChg) >= 0 ? "+" : ""}${bChg}%)</span>` : ""}
+      <span><span style="display:inline-block;width:12px;height:3px;background:#10B981;vertical-align:middle;margin-right:6px;"></span>Your mix (${Number(pChg) >= 0 ? "+" : ""}${pChg}%)</span>
+      ${showBench ? `<span><span style="display:inline-block;width:12px;height:3px;background:#EAB308;vertical-align:middle;margin-right:6px;"></span>Nifty 50 ETF proxy (${Number(bChg) >= 0 ? "+" : ""}${bChg}%)</span>` : ""}
     </div>
     <div class="chart-wrap">
       <svg class="chart" viewBox="0 0 ${W} ${H}" data-chart-id="${chartId}" role="img" aria-label="Portfolio historical backcast chart">
         <defs>
           <linearGradient id="rlArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.32"/>
-            <stop offset="100%" stop-color="#14b8a6" stop-opacity="0.01"/>
+            <stop offset="0%" stop-color="#10B981" stop-opacity="0.32"/>
+            <stop offset="100%" stop-color="#10B981" stop-opacity="0.01"/>
           </linearGradient>
         </defs>
         ${grid}
         <path d="${areaP}" fill="url(#rlArea)"/>
-        <path d="${lineP}" fill="none" stroke="#14b8a6" stroke-width="2.5"/>
-        ${showBench ? `<path d="${lineB}" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="4,3"/>` : ""}
+        <path d="${lineP}" fill="none" stroke="#10B981" stroke-width="2.5"/>
+        ${showBench ? `<path d="${lineB}" fill="none" stroke="#EAB308" stroke-width="1.8" stroke-dasharray="4,3"/>` : ""}
         ${xLabels}
-        <line class="rl-crosshair" y1="${P.t}" y2="${P.t + ih}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3" visibility="hidden"/>
+        <line class="rl-crosshair" y1="${P.t}" y2="${P.t + ih}" stroke="#A1A1AA" stroke-width="1" stroke-dasharray="3,3" visibility="hidden"/>
         ${snapDots}
         <rect x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair;"/>
       </svg>
@@ -731,7 +742,7 @@ function renderSankeySVG(flow) {
   if (!flow || !flow.available || !flow.sectors || !flow.holdings) {
     return `<p class="muted">${escapeHtml(flow?.reason || "Diversification flow unavailable.")}</p>`;
   }
-  const palette = ["#14b8a6", "#38bdf8", "#a78bfa", "#34d399", "#fbbf24", "#fb7185", "#60a5fa", "#818cf8"];
+  const palette = ["#10B981", "#EAB308", "#a78bfa", "#34d399", "#EAB308", "#fb7185", "#60a5fa", "#EAB308"];
   const W = 780, H = 310;
   const colX = [18, 285, 560];
   const nodeW = 14;
@@ -756,7 +767,7 @@ function renderSankeySVG(flow) {
   let hy = topPad;
   const hNodes = flow.holdings.map((it) => {
     const h = Math.max(9, (it.pct / hTotal) * hAvail);
-    const color = secMap[it.sector]?.color || "#64748b";
+    const color = secMap[it.sector]?.color || "#71717A";
     const node = { ...it, y: hy, h, color };
     hy += h + gap;
     return node;
@@ -787,22 +798,22 @@ function renderSankeySVG(flow) {
 
   const secRects = secNodes.map((s) =>
     `<rect x="${colX[1]}" y="${s.y.toFixed(1)}" width="${nodeW}" height="${s.h.toFixed(1)}" rx="3" fill="${s.color}"/>
-     <text x="${colX[1] + nodeW + 7}" y="${(s.y + s.h / 2 + 4).toFixed(1)}" font-size="11" fill="#e2e8f0" font-weight="600">${escapeHtml(s.name)} (${s.pct}%)</text>`
+     <text x="${colX[1] + nodeW + 7}" y="${(s.y + s.h / 2 + 4).toFixed(1)}" font-size="11" fill="#E4E4E7" font-weight="600">${escapeHtml(s.name)} (${s.pct}%)</text>`
   ).join("");
 
   const hRects = hNodes.map((hn) =>
     `<rect x="${colX[2]}" y="${hn.y.toFixed(1)}" width="${nodeW}" height="${hn.h.toFixed(1)}" rx="3" fill="${hn.color}"/>
-     <text x="${colX[2] + nodeW + 7}" y="${(hn.y + hn.h / 2 + 4).toFixed(1)}" font-size="10.8" fill="#cbd5e1">${escapeHtml(hn.symbol.replace(".NS", ""))} (${hn.pct}%)</text>`
+     <text x="${colX[2] + nodeW + 7}" y="${(hn.y + hn.h / 2 + 4).toFixed(1)}" font-size="10.8" fill="#D4D4D8">${escapeHtml(hn.symbol.replace(".NS", ""))} (${hn.pct}%)</text>`
   ).join("");
 
   return `
     <div class="chart-wrap">
       <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diversification flow from equity to sectors to stocks">
-        <text x="${colX[0]}" y="14" font-size="10" fill="#8fa1bf" font-weight="700">EQUITY (100%)</text>
-        <text x="${colX[1]}" y="14" font-size="10" fill="#8fa1bf" font-weight="700">SECTORS</text>
-        <text x="${colX[2]}" y="14" font-size="10" fill="#8fa1bf" font-weight="700">TOP LOOK-THROUGH</text>
+        <text x="${colX[0]}" y="14" font-size="10" fill="#A1A1AA" font-weight="700">EQUITY (100%)</text>
+        <text x="${colX[1]}" y="14" font-size="10" fill="#A1A1AA" font-weight="700">SECTORS</text>
+        <text x="${colX[2]}" y="14" font-size="10" fill="#A1A1AA" font-weight="700">TOP LOOK-THROUGH</text>
         ${leftRibbons}${rightRibbons}
-        <rect x="${colX[0]}" y="${topPad}" width="${nodeW}" height="${rootH}" rx="4" fill="#14b8a6"/>
+        <rect x="${colX[0]}" y="${topPad}" width="${nodeW}" height="${rootH}" rx="4" fill="#10B981"/>
         ${secRects}${hRects}
       </svg>
     </div>`;
@@ -810,9 +821,9 @@ function renderSankeySVG(flow) {
 
 function _corrBg(v) {
   if (v >= 0.65) return { bg: "rgba(244, 63, 94, 0.72)", fg: "#fff" };
-  if (v >= 0.40) return { bg: "rgba(245, 158, 11, 0.58)", fg: "#fff" };
-  if (v >= 0.20) return { bg: "rgba(56, 189, 248, 0.30)", fg: "#e2e8f0" };
-  if (v >= 0.0) return { bg: "rgba(20, 184, 166, 0.34)", fg: "#e2e8f0" };
+  if (v >= 0.40) return { bg: "rgba(234, 179, 8, 0.58)", fg: "#fff" };
+  if (v >= 0.20) return { bg: "rgba(234, 179, 8, 0.30)", fg: "#E4E4E7" };
+  if (v >= 0.0) return { bg: "rgba(16, 185, 129, 0.34)", fg: "#E4E4E7" };
   return { bg: "rgba(16, 185, 129, 0.55)", fg: "#ecfdf5" };
 }
 
@@ -826,7 +837,7 @@ function renderCorrMatrixHTML(corr) {
     <tr>
       <th>${escapeHtml(syms[i])}</th>
       ${row.map((val, j) => {
-        if (i === j) return `<td class="corr-cell" style="background:#1c2944;color:#64748b;">1.00</td>`;
+        if (i === j) return `<td class="corr-cell" style="background:#27272A;color:#71717A;">1.00</td>`;
         const c = _corrBg(val);
         const msg = val >= 0.5 ? "move closely together" : val >= 0.2 ? "move loosely together" : "good diversifiers";
         const tip = `${syms[i]} ↔ ${syms[j]}\nCorrelation||${val.toFixed(2)}\n~${msg}`;
@@ -865,13 +876,13 @@ function renderScoreRingSVG(score, label = "Health Score", size = 132) {
   const r = 46;
   const c = 2 * Math.PI * r;
   const dash = (val / 100) * c;
-  const color = !valid ? "#64748b" : val >= 75 ? "#34d399" : val >= 45 ? "#fbbf24" : "#fb7185";
+  const color = !valid ? "#71717A" : val >= 75 ? "#34d399" : val >= 45 ? "#EAB308" : "#fb7185";
   const tip = `${label}\nScore||${valid ? val + " / 100" : "not applicable"}\n~Weighted sum of active sub-scores`;
   return `
     <svg width="${size}" height="${size}" viewBox="0 0 120 120" data-tip="${escapeHtml(tip)}" role="img" aria-label="${escapeHtml(label)} gauge">
-      <circle cx="60" cy="60" r="${r}" fill="none" stroke="#1a2742" stroke-width="11"/>
+      <circle cx="60" cy="60" r="${r}" fill="none" stroke="#27272A" stroke-width="11"/>
       ${valid ? `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${color}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${(c - dash).toFixed(1)}" transform="rotate(-90 60 60)"/>` : ""}
       <text x="60" y="58" text-anchor="middle" font-size="25" font-weight="800" fill="${color}">${valid ? val : "n/a"}</text>
-      <text x="60" y="75" text-anchor="middle" font-size="9.5" font-weight="600" fill="#7f92b2">${valid ? "OUT OF 100" : "NO EQUITY"}</text>
+      <text x="60" y="75" text-anchor="middle" font-size="9.5" font-weight="600" fill="#A1A1AA">${valid ? "OUT OF 100" : "NO EQUITY"}</text>
     </svg>`;
 }
