@@ -40,8 +40,24 @@ def parse_portfolio(text):
         try:
             if kind not in ("equity", "debt", "gold", "cash"):
                 raise ValueError("asset class must be equity, debt, gold or cash")
-            if kind == "equity" and (symbol not in latest or symbol == "GOLDBEES.NS"):
-                raise ValueError(f"unknown stock symbol '{symbol}'")
+            if kind == "equity":
+                if symbol == "GOLDBEES.NS":
+                    raise ValueError(f"unknown stock symbol '{symbol}'")
+                if symbol not in latest:
+                    # On-demand lookup for any NSE stock not in the base CSV
+                    try:
+                        from health_score import monthly, SECTORS
+                        from replay import crash
+                        from market_store import ensure_symbol_loaded, normalize_symbol
+
+                        norm = normalize_symbol(symbol)
+                        if not norm:
+                            raise ValueError(f"unknown stock symbol '{symbol}'")
+                        if norm not in latest:
+                            ensure_symbol_loaded(norm, monthly, crash, SECTORS, latest)
+                        symbol = norm
+                    except Exception:
+                        raise ValueError(f"unknown stock symbol '{symbol}'")
 
             if val_raw:
                 try:
