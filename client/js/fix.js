@@ -54,9 +54,9 @@
         const hp = ((r.hold / tot) * 100).toFixed(1);
         const sp = ((r.sell / tot) * 100).toFixed(1);
         distHtml = `
-          <div style="display:flex;height:8px;border-radius:999px;overflow:hidden;background:#1a2742;min-width:120px;margin-bottom:4px;">
+          <div style="display:flex;height:8px;border-radius:999px;overflow:hidden;background:#27272A;min-width:120px;margin-bottom:4px;">
             <div style="width:${bp}%;background:#34d399;" title="Buy: ${r.buy}"></div>
-            <div style="width:${hp}%;background:#fbbf24;" title="Hold: ${r.hold}"></div>
+            <div style="width:${hp}%;background:#EAB308;" title="Hold: ${r.hold}"></div>
             <div style="width:${sp}%;background:#fb7185;" title="Sell: ${r.sell}"></div>
           </div>
           <div class="muted" style="font-size:0.72rem;font-variant-numeric:tabular-nums;">Buy ${r.buy} · Hold ${r.hold} · Sell ${r.sell}</div>`;

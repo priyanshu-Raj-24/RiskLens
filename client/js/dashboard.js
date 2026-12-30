@@ -41,6 +41,25 @@
 
   const fmtINR = (v) => `₹${Number(v).toLocaleString("en-IN", { maximumFractionDigits: v >= 1000 ? 0 : 2 })}`;
 
+  // Synced theme toggle: Carbon & Emerald (dark) <-> Warm Stone & Forest (light)
+  const themeBtn = document.getElementById("theme-toggle");
+  const themeLabel = document.getElementById("theme-label");
+  const applyDashTheme = (mode) => {
+    const isLight = mode === "light";
+    document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
+    if (themeLabel) themeLabel.textContent = isLight ? "Carbon Dark" : "Warm Stone";
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", isLight ? "#FAF9F6" : "#09090B");
+    localStorage.setItem("rl-theme", isLight ? "light" : "dark");
+  };
+  applyDashTheme(localStorage.getItem("rl-theme") || "dark");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+      applyDashTheme(next);
+    });
+  }
+
   /* =====================================================================
      1. VISIBLE MOVING CURSOR SYSTEM (Desktop only — zero cost on Android/iOS)
      ===================================================================== */
@@ -73,7 +92,7 @@
     document.body.classList.add("cursor-fx-off");
     if (fxLabel) fxLabel.textContent = "Cursor FX: OFF";
     if (fxDot) {
-      fxDot.style.background = "#64748b";
+      fxDot.style.background = "#71717A";
       fxDot.style.boxShadow = "none";
     }
   }
@@ -115,7 +134,7 @@
       document.body.classList.toggle("cursor-fx-on", fxEnabled);
       document.body.classList.toggle("cursor-fx-off", !fxEnabled);
       fxLabel.textContent = fxEnabled ? "Cursor FX: ON" : "Cursor FX: OFF";
-      fxDot.style.background = fxEnabled ? "#34d399" : "#64748b";
+      fxDot.style.background = fxEnabled ? "#34d399" : "#71717A";
       fxDot.style.boxShadow = fxEnabled ? "0 0 10px rgba(52,211,153,0.9)" : "none";
       if (fxEnabled) startCursorLoop();
       else if (trailCtx) trailCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -133,7 +152,7 @@
         vy: -dy * 0.035 + (Math.random() - 0.5) * 0.9 - 0.3,
         life: 1,
         size: 1.5 + Math.random() * 2,
-        hue: Math.random() > 0.3 ? "#5eead4" : "#38bdf8",
+        hue: Math.random() > 0.3 ? "#34D399" : "#EAB308",
       });
     }
     if (particles.length > 56) particles.splice(0, particles.length - 56);
@@ -232,7 +251,7 @@
     vx: (Math.random() - 0.5) * 0.34,
     vy: (Math.random() - 0.5) * 0.28,
     r: 1.7 + Math.random() * 2,
-    color: Math.random() > 0.35 ? "#14b8a6" : "#38bdf8",
+    color: Math.random() > 0.35 ? "#10B981" : "#EAB308",
   }));
 
   const candles = Array.from({ length: candleCount }, (_, i) => ({
@@ -294,7 +313,7 @@
         const dSq = dx * dx + dy * dy;
         if (dSq < linkDist * linkDist) {
           const d = Math.sqrt(dSq);
-          bgCtx.strokeStyle = `rgba(56,189,248,${(1 - d / linkDist) * 0.13})`;
+          bgCtx.strokeStyle = `rgba(234, 179, 8,${(1 - d / linkDist) * 0.13})`;
           bgCtx.beginPath();
           bgCtx.moveTo(a.x + px * 0.3, a.y + py * 0.3);
           bgCtx.lineTo(b.x + px * 0.3, b.y + py * 0.3);
@@ -304,7 +323,7 @@
       if (fxEnabled) {
         const dm = Math.hypot(a.x - mouseX, a.y - mouseY);
         if (dm < 165) {
-          bgCtx.strokeStyle = `rgba(94,234,212,${(1 - dm / 165) * 0.3})`;
+          bgCtx.strokeStyle = `rgba(52, 211, 153,${(1 - dm / 165) * 0.3})`;
           bgCtx.beginPath();
           bgCtx.moveTo(a.x, a.y);
           bgCtx.lineTo(mouseX, mouseY);
@@ -357,14 +376,14 @@
         vCtx.closePath();
         const g = vCtx.createLinearGradient(0, 0, 0, H);
         g.addColorStop(0, fillAlpha);
-        g.addColorStop(1, "rgba(20,184,166,0)");
+        g.addColorStop(1, "rgba(16, 185, 129,0)");
         vCtx.fillStyle = g;
         vCtx.fill();
       }
     };
 
     drawCurve("rgba(251,113,133,0.55)", 17, 0.032, 1.4, null);
-    drawCurve("#14b8a6", 11, 0.026, 0, "rgba(20,184,166,0.22)");
+    drawCurve("#10B981", 11, 0.026, 0, "rgba(16, 185, 129,0.22)");
     volRaf = requestAnimationFrame(drawVolWave);
   }
 
@@ -451,12 +470,12 @@
     for (let i = 0; i <= 4; i++) {
       const val = minY + ((maxY - minY) / 4) * i;
       const yy = y(val);
-      grid += `<line x1="${P.l}" y1="${yy.toFixed(1)}" x2="${W - P.r}" y2="${yy.toFixed(1)}" stroke="rgba(43,62,102,0.55)" stroke-width="1"/>`;
-      grid += `<text x="${P.l - 8}" y="${(yy + 4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#7f92b2">${cfg.yFmt(val)}</text>`;
+      grid += `<line x1="${P.l}" y1="${yy.toFixed(1)}" x2="${W - P.r}" y2="${yy.toFixed(1)}" stroke="rgba(39, 39, 42,0.55)" stroke-width="1"/>`;
+      grid += `<text x="${P.l - 8}" y="${(yy + 4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#A1A1AA">${cfg.yFmt(val)}</text>`;
     }
 
     const xTicks = [0, Math.floor((n - 1) / 2), n - 1].map((idx) =>
-      `<text x="${x(idx).toFixed(1)}" y="${H - 8}" text-anchor="${idx === 0 ? "start" : idx === n - 1 ? "end" : "middle"}" font-size="10.5" fill="#7f92b2">${escapeHtml(cfg.labels[idx])}</text>`
+      `<text x="${x(idx).toFixed(1)}" y="${H - 8}" text-anchor="${idx === 0 ? "start" : idx === n - 1 ? "end" : "middle"}" font-size="10.5" fill="#A1A1AA">${escapeHtml(cfg.labels[idx])}</text>`
     ).join("");
 
     const areaDef = cfg.areaSeriesIndex !== undefined ? (() => {
@@ -479,13 +498,13 @@
     }).join("");
 
     const dots = cfg.series.map((s) =>
-      `<circle class="snap-dot" r="4.8" fill="${s.color}" stroke="#050911" stroke-width="2" visibility="hidden"/>`
+      `<circle class="snap-dot" r="4.8" fill="${s.color}" stroke="#09090B" stroke-width="2" visibility="hidden"/>`
     ).join("");
 
     el.innerHTML = `
       <svg class="dash-svg" viewBox="0 0 ${W} ${H}" data-dchart="${containerId}" role="img" aria-label="${escapeHtml(cfg.ariaLabel || "Portfolio chart")}">
         ${areaDef}${grid}${paths}${xTicks}
-        <line class="cross-line" y1="${P.t}" y2="${P.t + ih}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>
+        <line class="cross-line" y1="${P.t}" y2="${P.t + ih}" stroke="#A1A1AA" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>
         ${dots}
         <rect x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent"/>
       </svg>`;
@@ -552,10 +571,10 @@
       labels: DATA.dates.slice(start),
       areaSeriesIndex: 0,
       series: [
-        { label: "Balanced 55/20/25", values: rebase(DATA.balGrowth), color: "#14b8a6", width: 2.8 },
+        { label: "Balanced 55/20/25", values: rebase(DATA.balGrowth), color: "#10B981", width: 2.8 },
         { label: "Bank-Heavy Sample", values: rebase(DATA.sampleGrowth), color: "#fb7185", width: 2 },
-        { label: "Nifty 50 ETF", values: rebase(DATA.niftyGrowth), color: "#38bdf8", width: 2 },
-        { label: "Gold ETF", values: rebase(DATA.goldGrowth), color: "#fbbf24", width: 1.9 },
+        { label: "Nifty 50 ETF", values: rebase(DATA.niftyGrowth), color: "#D4D4D8", width: 2 },
+        { label: "Gold ETF", values: rebase(DATA.goldGrowth), color: "#EAB308", width: 1.9 },
       ],
       yFmt: (v) => `₹${v.toFixed(0)}`,
       vFmt: (v) => `₹${v.toFixed(1)}`,
@@ -577,16 +596,16 @@
   const heroMixEl = document.getElementById("hero-mix-bars");
   if (heroMixEl) {
     const items = [
-      ["Equity", 55, "#38bdf8"],
-      ["Debt", 25, "#34d399"],
-      ["Gold", 20, "#fbbf24"],
+      ["Equity", 55, "#D4D4D8"],
+      ["Debt", 25, "#10B981"],
+      ["Gold", 20, "#EAB308"],
     ];
     heroMixEl.innerHTML = items.map(([k, pct, col]) => `
       <div style="margin:5px 0;">
         <div style="display:flex;justify-content:space-between;font-size:0.71rem;margin-bottom:2px;">
-          <span style="color:#c3cfe2;">${k}</span><strong style="color:${col};">${pct}%</strong>
+          <span style="color:#D4D4D8;">${k}</span><strong style="color:${col};">${pct}%</strong>
         </div>
-        <div style="height:6px;background:#1a2742;border-radius:99px;overflow:hidden;">
+        <div style="height:6px;background:#27272A;border-radius:99px;overflow:hidden;">
           <div style="height:100%;width:${pct}%;background:${col};border-radius:99px;transition:width 0.6s ease;"></div>
         </div>
       </div>`).join("");
@@ -650,17 +669,17 @@
       <svg class="dash-svg" viewBox="0 0 920 230" role="img" aria-label="Animated portfolio rebalancing flow diagram">
         <defs>
           <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#14b8a6"/>
-            <stop offset="50%" stop-color="#38bdf8"/>
-            <stop offset="100%" stop-color="#818cf8"/>
+            <stop offset="0%" stop-color="#10B981"/>
+            <stop offset="50%" stop-color="#EAB308"/>
+            <stop offset="100%" stop-color="#EAB308"/>
           </linearGradient>
         </defs>
 
         <!-- Moving dashed beams Left -> Engine -->
-        <path class="beam-dash" d="M180,36 C280,36 300,115 390,115" fill="none" stroke="#38bdf8" stroke-width="2.5" opacity="0.8"/>
+        <path class="beam-dash" d="M180,36 C280,36 300,115 390,115" fill="none" stroke="#EAB308" stroke-width="2.5" opacity="0.8"/>
         <path class="beam-dash" d="M180,90 C280,90 300,115 390,115" fill="none" stroke="#34d399" stroke-width="2.5" opacity="0.8"/>
-        <path class="beam-dash" d="M180,144 C280,144 300,115 390,115" fill="none" stroke="#fbbf24" stroke-width="2.5" opacity="0.8"/>
-        <path class="beam-dash" d="M180,198 C280,198 300,115 390,115" fill="none" stroke="#94a3b8" stroke-width="2.2" opacity="0.75"/>
+        <path class="beam-dash" d="M180,144 C280,144 300,115 390,115" fill="none" stroke="#EAB308" stroke-width="2.5" opacity="0.8"/>
+        <path class="beam-dash" d="M180,198 C280,198 300,115 390,115" fill="none" stroke="#A1A1AA" stroke-width="2.2" opacity="0.75"/>
 
         <!-- Moving dashed beams Engine -> Outputs -->
         <path class="beam-dash" d="M530,115 C610,115 630,62 720,62" fill="none" stroke="url(#beamGrad)" stroke-width="2.8"/>
@@ -668,31 +687,31 @@
 
         <!-- Left input asset pills -->
         ${[
-          [36, "NSE Stocks & ETFs", "Equity Risk", "#38bdf8"],
+          [36, "NSE Stocks & ETFs", "Equity Risk", "#EAB308"],
           [90, "Bonds & Debt Funds", "Stability", "#34d399"],
-          [144, "GOLDBEES ETF", "Crash Hedge", "#fbbf24"],
-          [198, "Emergency Cash", "Safety Buffer", "#94a3b8"],
+          [144, "GOLDBEES ETF", "Crash Hedge", "#EAB308"],
+          [198, "Emergency Cash", "Safety Buffer", "#A1A1AA"],
         ].map(([y, title, sub, col]) => `
-          <rect x="16" y="${y - 20}" width="164" height="40" rx="10" fill="#0d1527" stroke="${col}" stroke-opacity="0.55" stroke-width="1.3"/>
+          <rect x="16" y="${y - 20}" width="164" height="40" rx="10" fill="#18181B" stroke="${col}" stroke-opacity="0.55" stroke-width="1.3"/>
           <circle cx="32" cy="${y}" r="4.5" fill="${col}"/>
-          <text x="44" y="${y - 2}" font-size="11.5" font-weight="700" fill="#eef4ff">${title}</text>
-          <text x="44" y="${y + 12}" font-size="9.5" fill="#7f92b2">${sub}</text>
+          <text x="44" y="${y - 2}" font-size="11.5" font-weight="700" fill="#FAFAFA">${title}</text>
+          <text x="44" y="${y + 12}" font-size="9.5" fill="#A1A1AA">${sub}</text>
         `).join("")}
 
         <!-- Center RiskLens Engine core -->
-        <rect x="390" y="70" width="140" height="90" rx="18" fill="#101b33" stroke="#14b8a6" stroke-width="2"/>
-        <text x="460" y="106" text-anchor="middle" font-size="13.5" font-weight="800" fill="#5eead4">RiskLens</text>
-        <text x="460" y="124" text-anchor="middle" font-size="10.5" font-weight="700" fill="#eef4ff">Optimizer Core</text>
-        <text x="460" y="142" text-anchor="middle" font-size="9" fill="#7f92b2">Overlap • Cap • VaR</text>
+        <rect x="390" y="70" width="140" height="90" rx="18" fill="#18181B" stroke="#10B981" stroke-width="2"/>
+        <text x="460" y="106" text-anchor="middle" font-size="13.5" font-weight="800" fill="#34D399">RiskLens</text>
+        <text x="460" y="124" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FAFAFA">Optimizer Core</text>
+        <text x="460" y="142" text-anchor="middle" font-size="9" fill="#A1A1AA">Overlap • Cap • VaR</text>
 
         <!-- Right outputs -->
-        <rect x="720" y="34" width="184" height="56" rx="12" fill="#0d1527" stroke="#34d399" stroke-opacity="0.6" stroke-width="1.5"/>
+        <rect x="720" y="34" width="184" height="56" rx="12" fill="#18181B" stroke="#34d399" stroke-opacity="0.6" stroke-width="1.5"/>
         <text x="738" y="57" font-size="12" font-weight="800" fill="#34d399">Analyst Consensus</text>
-        <text x="738" y="74" font-size="10" fill="#c3cfe2">3rd-party views (no advice)</text>
+        <text x="738" y="74" font-size="10" fill="#D4D4D8">3rd-party views (no advice)</text>
 
-        <rect x="720" y="140" width="184" height="56" rx="12" fill="#0d1527" stroke="#818cf8" stroke-opacity="0.6" stroke-width="1.5"/>
-        <text x="738" y="163" font-size="12" font-weight="800" fill="#a5b4fc">Crash-Tested Proof</text>
-        <text x="738" y="180" font-size="10" fill="#c3cfe2">Mar 2020 &amp; Frontier verified</text>
+        <rect x="720" y="140" width="184" height="56" rx="12" fill="#18181B" stroke="#EAB308" stroke-opacity="0.6" stroke-width="1.5"/>
+        <text x="738" y="163" font-size="12" font-weight="800" fill="#FDE047">Crash-Tested Proof</text>
+        <text x="738" y="180" font-size="10" fill="#D4D4D8">Mar 2020 &amp; Frontier verified</text>
       </svg>`;
   }
 
@@ -705,8 +724,8 @@
     minY: -40, maxY: 0,
     series: [
       { label: "Bank-Heavy Sample", values: DATA.mBankHeavy, color: "#fb7185", width: 2.3 },
-      { label: "Nifty 50 ETF", values: DATA.mNifty, color: "#38bdf8", width: 2.1 },
-      { label: "RiskLens Balanced", values: DATA.mBalanced, color: "#14b8a6", width: 2.8 },
+      { label: "Nifty 50 ETF", values: DATA.mNifty, color: "#D4D4D8", width: 2.1 },
+      { label: "RiskLens Balanced", values: DATA.mBalanced, color: "#10B981", width: 2.8 },
     ],
     yFmt: (v) => (v === 0 ? "0%" : `${v.toFixed(0)}%`),
     vFmt: (v) => (v === 0 ? "0%" : `${v.toFixed(1)}%`),
@@ -735,32 +754,32 @@
     let grid = "";
     for (let i = 0; i <= 4; i++) {
       const rv = 6 + i * 3.5;
-      grid += `<line x1="${P.l}" y1="${y(rv).toFixed(1)}" x2="${W - P.r}" y2="${y(rv).toFixed(1)}" stroke="rgba(43,62,102,0.5)"/>`;
-      grid += `<text x="${P.l - 8}" y="${(y(rv) + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#7f92b2">${rv.toFixed(0)}%</text>`;
+      grid += `<line x1="${P.l}" y1="${y(rv).toFixed(1)}" x2="${W - P.r}" y2="${y(rv).toFixed(1)}" stroke="rgba(39, 39, 42,0.5)"/>`;
+      grid += `<text x="${P.l - 8}" y="${(y(rv) + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#A1A1AA">${rv.toFixed(0)}%</text>`;
       const vv = 4 + i * 5;
-      grid += `<text x="${x(vv).toFixed(1)}" y="${H - 18}" text-anchor="middle" font-size="10" fill="#7f92b2">${vv}%</text>`;
+      grid += `<text x="${x(vv).toFixed(1)}" y="${H - 18}" text-anchor="middle" font-size="10" fill="#A1A1AA">${vv}%</text>`;
     }
 
     el.innerHTML = `
       <svg class="dash-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Risk versus return efficient frontier">
         ${grid}
-        <path d="${curveD}" fill="none" stroke="#14b8a6" stroke-width="2.6"/>
-        <circle cx="${x(18.5).toFixed(1)}" cy="${y(13.2).toFixed(1)}" r="6" fill="#fb7185" stroke="#050911" stroke-width="1.6"/>
+        <path d="${curveD}" fill="none" stroke="#10B981" stroke-width="2.6"/>
+        <circle cx="${x(18.5).toFixed(1)}" cy="${y(13.2).toFixed(1)}" r="6" fill="#fb7185" stroke="#09090B" stroke-width="1.6"/>
         <text x="${(x(18.5) - 6).toFixed(1)}" y="${(y(13.2) + 18).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#fb7185" font-weight="700">Bank-Heavy</text>
-        <circle cx="${x(userVol).toFixed(1)}" cy="${y(userRet).toFixed(1)}" r="12" fill="rgba(56,189,248,0.22)"/>
-        <circle cx="${x(userVol).toFixed(1)}" cy="${y(userRet).toFixed(1)}" r="6.5" fill="#38bdf8" stroke="#fff" stroke-width="2"/>
-        <text x="${x(userVol).toFixed(1)}" y="${(y(userRet) - 14).toFixed(1)}" text-anchor="middle" font-size="10" fill="#e0f2fe" font-weight="800">Your Mix (${eqPct}% eq)</text>
-        <text x="${P.l + iw / 2}" y="${H - 2}" text-anchor="middle" font-size="10" fill="#7f92b2">Expected Volatility (%)</text>
-        <text x="13" y="${P.t + ih / 2}" text-anchor="middle" font-size="10" fill="#7f92b2" transform="rotate(-90 13 ${P.t + ih / 2})">Return (%)</text>
+        <circle cx="${x(userVol).toFixed(1)}" cy="${y(userRet).toFixed(1)}" r="12" fill="rgba(234, 179, 8,0.22)"/>
+        <circle cx="${x(userVol).toFixed(1)}" cy="${y(userRet).toFixed(1)}" r="6.5" fill="#EAB308" stroke="#fff" stroke-width="2"/>
+        <text x="${x(userVol).toFixed(1)}" y="${(y(userRet) - 14).toFixed(1)}" text-anchor="middle" font-size="10" fill="#FEF9C3" font-weight="800">Your Mix (${eqPct}% eq)</text>
+        <text x="${P.l + iw / 2}" y="${H - 2}" text-anchor="middle" font-size="10" fill="#A1A1AA">Expected Volatility (%)</text>
+        <text x="13" y="${P.t + ih / 2}" text-anchor="middle" font-size="10" fill="#A1A1AA" transform="rotate(-90 13 ${P.t + ih / 2})">Return (%)</text>
       </svg>`;
   }
 
   function renderSimDonut(eq, debt, gold) {
     const r = 52, c = 2 * Math.PI * r;
     const segs = [
-      ["Equity", eq, "#38bdf8"],
-      ["Debt", debt, "#34d399"],
-      ["Gold", gold, "#fbbf24"],
+      ["Equity", eq, "#D4D4D8"],
+      ["Debt", debt, "#10B981"],
+      ["Gold", gold, "#EAB308"],
     ];
     let off = 0;
     const arcs = segs.map(([_, pct, col]) => {
@@ -772,10 +791,10 @@
     return `
       <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
         <svg width="144" height="144" viewBox="0 0 144 144" aria-label="Simulated asset mix donut">
-          <circle cx="72" cy="72" r="${r}" fill="none" stroke="#1a2742" stroke-width="18"/>
+          <circle cx="72" cy="72" r="${r}" fill="none" stroke="#27272A" stroke-width="18"/>
           ${arcs}
-          <text x="72" y="68" text-anchor="middle" font-size="10" fill="#7f92b2">EQUITY</text>
-          <text x="72" y="88" text-anchor="middle" font-size="20" font-weight="800" fill="#f8fafc">${eq}%</text>
+          <text x="72" y="68" text-anchor="middle" font-size="10" fill="#A1A1AA">EQUITY</text>
+          <text x="72" y="88" text-anchor="middle" font-size="20" font-weight="800" fill="#FAFAFA">${eq}%</text>
         </svg>
         <div style="display:flex;gap:12px;font-size:0.75rem;">
           ${segs.map(([k, p, col]) => `<span><strong style="color:${col};">●</strong> ${k} ${p}%</span>`).join("")}
@@ -798,16 +817,16 @@
       return [cx + R * frac * Math.cos(a), cy + R * frac * Math.sin(a)];
     };
     const rings = [0.33, 0.66, 1].map((l) =>
-      `<polygon points="${axes.map((_, i) => pt(i, l).map((v) => v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="rgba(43,62,102,0.75)" stroke-width="1"/>`
+      `<polygon points="${axes.map((_, i) => pt(i, l).map((v) => v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="rgba(39, 39, 42,0.75)" stroke-width="1"/>`
     ).join("");
     const poly = scores.map((v, i) => pt(i, v / 100).map((p) => p.toFixed(1)).join(",")).join(" ");
     const labels = axes.map((name, i) => {
       const [lx, ly] = pt(i, 1.28);
-      return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#c3cfe2">${name}</text>`;
+      return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#D4D4D8">${name}</text>`;
     }).join("");
     return `<svg viewBox="0 0 230 192" style="width:100%;max-width:230px;margin:0 auto;display:block;" aria-label="Simulated portfolio health radar">
       ${rings}
-      <polygon points="${poly}" fill="rgba(20,184,166,0.26)" stroke="#14b8a6" stroke-width="2.2"/>
+      <polygon points="${poly}" fill="rgba(16, 185, 129,0.26)" stroke="#10B981" stroke-width="2.2"/>
       ${labels}
     </svg>`;
   }
@@ -830,7 +849,7 @@
     document.getElementById("sim-kpis").innerHTML = `
       <div class="sim-kpi"><div class="k-lbl">Health Est.</div><div class="k-val pos">${estHealth}/100</div></div>
       <div class="sim-kpi"><div class="k-lbl">Crash Drop</div><div class="k-val ${Math.abs(estCrash) > 22 ? "neg" : "warn-txt"}">${estCrash}%</div></div>
-      <div class="sim-kpi"><div class="k-lbl">Volatility</div><div class="k-val" style="color:#38bdf8;">${estVol}%</div></div>
+      <div class="sim-kpi"><div class="k-lbl">Volatility</div><div class="k-val" style="color:#EAB308;">${estVol}%</div></div>
       <div class="sim-kpi"><div class="k-lbl">Hist. Return</div><div class="k-val teal">${estRet}%</div></div>`;
     renderFrontier(eq);
   }

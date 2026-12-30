@@ -40,8 +40,8 @@
     for (let i = 0; i <= 5; i++) {
       const val = minV + ((maxV - minV) / 5) * i;
       const xx = x(val).toFixed(1);
-      grid += `<line x1="${xx}" y1="${P.t}" x2="${xx}" y2="${H - P.b}" stroke="#1e2c4a" stroke-width="1"/>`;
-      grid += `<text x="${xx}" y="${H - 12}" text-anchor="middle" font-size="10.5" fill="#7f92b2">₹${val.toFixed(0)}</text>`;
+      grid += `<line x1="${xx}" y1="${P.t}" x2="${xx}" y2="${H - P.b}" stroke="#27272A" stroke-width="1"/>`;
+      grid += `<text x="${xx}" y="${H - 12}" text-anchor="middle" font-size="10.5" fill="#A1A1AA">₹${val.toFixed(0)}</text>`;
     }
 
     const baseX = x(100).toFixed(1);
@@ -49,8 +49,8 @@
     const refLines = `
       <line x1="${tolX}" y1="${P.t}" x2="${tolX}" y2="${H - P.b}" stroke="#fb7185" stroke-width="1.3" stroke-dasharray="4,3"/>
       <text x="${tolX}" y="13" text-anchor="middle" font-size="9.5" fill="#fb7185">Tolerance (−${bs.tolerance}%)</text>
-      <line x1="${baseX}" y1="${P.t}" x2="${baseX}" y2="${H - P.b}" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2,2"/>
-      <text x="${baseX}" y="13" text-anchor="middle" font-size="9.5" fill="#cbd5e1">₹100 Start</text>`;
+      <line x1="${baseX}" y1="${P.t}" x2="${baseX}" y2="${H - P.b}" stroke="#A1A1AA" stroke-width="1.2" stroke-dasharray="2,2"/>
+      <text x="${baseX}" y="13" text-anchor="middle" font-size="9.5" fill="#D4D4D8">₹100 Start</text>`;
 
     const tracks = rows.map((r, i) => {
       const cy = P.t + 38 + i * 54;
@@ -61,10 +61,10 @@
           <line x1="${x(r.d.p5).toFixed(1)}" y1="${cy}" x2="${x(r.d.p90).toFixed(1)}" y2="${cy}" stroke="${r.color}" stroke-opacity="0.38" stroke-width="4" stroke-linecap="round"/>
           <rect x="${x(r.d.p10).toFixed(1)}" y="${cy - 10}" width="${Math.max(4, x(r.d.p90) - x(r.d.p10)).toFixed(1)}" height="20" rx="5" fill="${r.color}" fill-opacity="0.22" stroke="${r.color}" stroke-width="1.5"/>
           <circle cx="${x(r.d.p5).toFixed(1)}" cy="${cy}" r="3.5" fill="${r.color}"/>
-          <circle cx="${x(r.d.median).toFixed(1)}" cy="${cy}" r="6" fill="${r.color}" stroke="#050911" stroke-width="2"/>
-          <text x="${x(r.d.median).toFixed(1)}" y="${cy - 15}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f8fafc">Med ₹${r.d.median}</text>
-          <text x="${x(r.d.p5).toFixed(1)}" y="${cy + 21}" text-anchor="middle" font-size="9.5" fill="#94a3b8">P5 ₹${r.d.p5}</text>
-          <text x="${x(r.d.p90).toFixed(1)}" y="${cy + 21}" text-anchor="middle" font-size="9.5" fill="#94a3b8">P90 ₹${r.d.p90}</text>
+          <circle cx="${x(r.d.median).toFixed(1)}" cy="${cy}" r="6" fill="${r.color}" stroke="#09090B" stroke-width="2"/>
+          <text x="${x(r.d.median).toFixed(1)}" y="${cy - 15}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FAFAFA">Med ₹${r.d.median}</text>
+          <text x="${x(r.d.p5).toFixed(1)}" y="${cy + 21}" text-anchor="middle" font-size="9.5" fill="#A1A1AA">P5 ₹${r.d.p5}</text>
+          <text x="${x(r.d.p90).toFixed(1)}" y="${cy + 21}" text-anchor="middle" font-size="9.5" fill="#A1A1AA">P90 ₹${r.d.p90}</text>
         </g>`;
     }).join("");
 
@@ -84,8 +84,8 @@
       const tip = `${s.label} (${s.type})\nCurrent mix||${s.before}%\nMin-var model||${s.after}%\n~Difference||${(Math.abs(s.before) - Math.abs(s.after)).toFixed(1)} pp less drop`;
       return `
         <g data-tip="${escapeHtml(tip)}" style="cursor:pointer;">
-          <text x="${P.l - 10}" y="${(y0 + rowH * 0.44).toFixed(1)}" text-anchor="end" font-size="11.2" font-weight="600" fill="#e2e8f0">${escapeHtml(s.label)}</text>
-          <text x="${P.l - 10}" y="${(y0 + rowH * 0.68).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#7f92b2">${escapeHtml(s.type)}</text>
+          <text x="${P.l - 10}" y="${(y0 + rowH * 0.44).toFixed(1)}" text-anchor="end" font-size="11.2" font-weight="600" fill="#E4E4E7">${escapeHtml(s.label)}</text>
+          <text x="${P.l - 10}" y="${(y0 + rowH * 0.68).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#A1A1AA">${escapeHtml(s.type)}</text>
           <rect x="${P.l}" y="${(y0 + 7).toFixed(1)}" width="${bw.toFixed(1)}" height="12" rx="3" fill="#fb7185" fill-opacity="0.88"/>
           <text x="${(P.l + bw + 6).toFixed(1)}" y="${(y0 + 17).toFixed(1)}" font-size="10" font-weight="700" fill="#fda4af">${s.before}%</text>
           <rect x="${P.l}" y="${(y0 + 23).toFixed(1)}" width="${aw.toFixed(1)}" height="12" rx="3" fill="#34d399" fill-opacity="0.9"/>
@@ -94,12 +94,12 @@
     }).join("");
 
     return `
-      <div style="display:flex;gap:16px;font-size:0.78rem;margin-bottom:6px;color:#cbd5e1;">
+      <div style="display:flex;gap:16px;font-size:0.78rem;margin-bottom:6px;color:#D4D4D8;">
         <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#fb7185;margin-right:6px;"></span>Current mix</span>
         <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#34d399;margin-right:6px;"></span>Min-var model</span>
       </div>
       <div class="chart-wrap"><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Stress scenario drawdown bars">
-        <line x1="${P.l}" y1="${P.t}" x2="${P.l}" y2="${H - P.b}" stroke="#2b3e66" stroke-width="1.2"/>
+        <line x1="${P.l}" y1="${P.t}" x2="${P.l}" y2="${H - P.b}" stroke="#3F3F46" stroke-width="1.2"/>
         ${bars}
       </svg></div>`;
   }
@@ -121,17 +121,17 @@
     for (let i = 0; i <= 4; i++) {
       const val = minY + ((maxY - minY) / 4) * i;
       const yy = y(val);
-      grid += `<line x1="${P.l}" y1="${yy.toFixed(1)}" x2="${W - P.r}" y2="${yy.toFixed(1)}" stroke="#1e2c4a" stroke-width="1"/>`;
-      grid += `<text x="${P.l - 8}" y="${(yy + 4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#7f92b2">${val.toFixed(0)}%</text>`;
+      grid += `<line x1="${P.l}" y1="${yy.toFixed(1)}" x2="${W - P.r}" y2="${yy.toFixed(1)}" stroke="#27272A" stroke-width="1"/>`;
+      grid += `<text x="${P.l - 8}" y="${(yy + 4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#A1A1AA">${val.toFixed(0)}%</text>`;
     }
     const xLabels = [0, Math.floor((n - 1) / 2), n - 1].map((idx) =>
-      `<text x="${x(idx).toFixed(1)}" y="${H - 9}" text-anchor="${idx === 0 ? "start" : idx === n - 1 ? "end" : "middle"}" font-size="10.5" fill="#7f92b2">${escapeHtml(rv.dates[idx])}</text>`
+      `<text x="${x(idx).toFixed(1)}" y="${H - 9}" text-anchor="${idx === 0 ? "start" : idx === n - 1 ? "end" : "middle"}" font-size="10.5" fill="#A1A1AA">${escapeHtml(rv.dates[idx])}</text>`
     ).join("");
 
     const series = [
       { label: "Current mix", values: rv.before, color: "#fb7185", width: 2.2 },
-      { label: "Min-var model", values: rv.after, color: "#34d399", width: 2.5 },
-      { label: "Nifty 50 ETF (proxy)", values: rv.benchmark, color: "#38bdf8", width: 1.5, dash: "3,3" },
+      { label: "Min-var model", values: rv.after, color: "#10B981", width: 2.5 },
+      { label: "Nifty 50 ETF (proxy)", values: rv.benchmark, color: "#D4D4D8", width: 1.5, dash: "3,3" },
     ];
     const paths = series.map((s) => {
       const d = s.values.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
@@ -143,7 +143,7 @@
       note: "Rolling 12-month volatility",
     });
     const snapDots = series.map((s) =>
-      `<circle class="rl-snap-dot" r="5" fill="${s.color}" stroke="#050911" stroke-width="1.8" visibility="hidden"/>`
+      `<circle class="rl-snap-dot" r="5" fill="${s.color}" stroke="#09090B" stroke-width="1.8" visibility="hidden"/>`
     ).join("");
 
     return `
@@ -153,7 +153,7 @@
       <div class="chart-wrap">
         <svg class="chart" viewBox="0 0 ${W} ${H}" data-chart-id="${chartId}" role="img" aria-label="Rolling 12-month volatility chart">
           ${grid}${paths}${xLabels}
-          <line class="rl-crosshair" y1="${P.t}" y2="${P.t + ih}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3" visibility="hidden"/>
+          <line class="rl-crosshair" y1="${P.t}" y2="${P.t + ih}" stroke="#A1A1AA" stroke-width="1" stroke-dasharray="3,3" visibility="hidden"/>
           ${snapDots}
           <rect x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair;"/>
         </svg>
@@ -194,9 +194,9 @@
 
     const svgChart = renderDrawdownSVG(d.before.dates, [
       { label: "Current mix", values: d.before.drawdown, color: "#fb7185", width: 2.3 },
-      { label: "Target eq, same mix", values: d.middle.drawdown, color: "#fbbf24", width: 2, dash: "5,4" },
-      { label: "Min-var model", values: d.after.drawdown, color: "#34d399", width: 2.5 },
-      { label: "Nifty 50 ETF (proxy)", values: d.benchmark_drawdown, color: "#38bdf8", width: 1.5, dash: "2,3" },
+      { label: "Target eq, same mix", values: d.middle.drawdown, color: "#EAB308", width: 2, dash: "5,4" },
+      { label: "Min-var model", values: d.after.drawdown, color: "#10B981", width: 2.5 },
+      { label: "Nifty 50 ETF (proxy)", values: d.benchmark_drawdown, color: "#D4D4D8", width: 1.5, dash: "2,3" },
     ]);
 
     const fmtScore = (col) => {
@@ -271,8 +271,8 @@
       <p class="muted" style="margin-top:2px;font-size:0.8rem;">${escapeHtml(bt.window_note)}</p>
       ${renderBacktestSVG(bt.dates, [
         { label: "Current (static)", values: bt.before_index, color: "#fb7185", width: 2.2 },
-        { label: "Walk-forward min-var", values: bt.after_index, color: "#34d399", width: 2.5 },
-        { label: "Nifty 50 ETF (proxy)", values: bt.benchmark_index, color: "#38bdf8", width: 1.6, dash: "3,3" },
+        { label: "Walk-forward min-var", values: bt.after_index, color: "#10B981", width: 2.5 },
+        { label: "Nifty 50 ETF (proxy)", values: bt.benchmark_index, color: "#D4D4D8", width: 1.6, dash: "3,3" },
       ])}
       <div style="overflow-x:auto;margin-top:12px;">
         <table>

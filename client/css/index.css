@@ -18,8 +18,8 @@
   border-radius: 6px;
   font-size: 0.7rem;
   font-weight: 700;
-  color: #5eead4;
-  background: rgba(20, 184, 166, 0.14);
+  color: #34D399;
+  background: rgba(16, 185, 129, 0.14);
 }
 select, input[type="number"] {
   display: block;
@@ -34,7 +34,7 @@ select, input[type="number"] {
   color: var(--text);
 }
 select:focus, input[type="number"]:focus {
-  outline: 2px solid rgba(20, 184, 166, 0.45);
+  outline: 2px solid rgba(16, 185, 129, 0.45);
   border-color: var(--primary);
 }
 .cash-box {
