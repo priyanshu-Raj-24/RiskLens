@@ -30,8 +30,8 @@
       <div class="card">
         <h2>Add Holding Manually</h2>
         <form id="manual-form" class="manual-form">
-          <label>Symbol (NSE)
-            <input type="text" id="m-symbol" list="universe-list" placeholder="e.g. HDFCBANK.NS">
+          <label>Symbol (any NSE stock)
+            <input type="text" id="m-symbol" list="universe-list" placeholder="e.g. HDFCBANK or ZOMATO.NS" autocomplete="off">
             <datalist id="universe-list"></datalist>
           </label>
           <label>Asset class
@@ -43,11 +43,11 @@
             </select>
           </label>
           <label>Value (₹)
-            <input type="number" id="m-value" min="1" step="100" placeholder="50000" required>
+            <input type="number" id="m-value" min="1" step="any" placeholder="50000" required>
           </label>
           <button type="submit" style="margin:0;">+ Add</button>
         </form>
-        <p class="muted" style="font-size:0.78rem;margin:10px 0 0;">Debt, gold, and cash may leave Symbol blank (or pick <code>GOLDBEES.NS</code> for gold).</p>
+        <p class="muted" style="font-size:0.78rem;margin:10px 0 0;">Type any NSE stock (auto-fetched &amp; cached if not in the base saved list). Debt, gold, and cash may leave Symbol blank.</p>
       </div>
     </div>
 
