@@ -64,14 +64,14 @@ body.cursor-fx-on, body.cursor-fx-on a, body.cursor-fx-on button, body.cursor-fx
 }
 
 .cursor-dot, .cursor-ring, .cursor-tag { position: fixed; top: 0; left: 0; pointer-events: none; transform: translate3d(-120px, -120px, 0); will-change: transform; }
-.cursor-dot, .cursor-ring { z-index: 9995; transition: opacity 0.2s, width 0.2s, height 0.2s, border-color 0.2s, background 0.2s; }
-.cursor-dot { width: 8px; height: 8px; border-radius: 999px; background: #34D399; box-shadow: 0 0 14px rgba(52, 211, 153, 0.95); }
-.cursor-ring { width: 38px; height: 38px; border-radius: 999px; border: 1.5px solid rgba(52, 211, 153, 0.55); background: rgba(16, 185, 129, 0.04); }
-.cursor-ring.is-hover { width: 58px; height: 58px; border-color: rgba(234, 179, 8, 0.85); background: rgba(234, 179, 8, 0.09); }
-.cursor-dot.is-hover { width: 5px; height: 5px; background: #fff; }
-.cursor-ring.is-down { width: 28px; height: 28px; border-color: var(--warn); background: rgba(234, 179, 8, 0.1); }
-.cursor-tag { z-index: 9994; padding: 2px 7px; border-radius: 999px; background: rgba(9, 9, 11, 0.84); border: 1px solid rgba(16, 185, 129, 0.35); color: #34D399; font: 0.62rem ui-monospace, monospace; letter-spacing: 0.04em; opacity: 0; transition: opacity 0.2s; }
-.cursor-tag.visible { opacity: 0.92; }
+.cursor-dot, .cursor-ring { z-index: 9995; transition: opacity 0.2s, width 0.22s cubic-bezier(0.22, 1, 0.36, 1), height 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, background 0.2s, border-radius 0.2s; }
+.cursor-dot { width: 7px; height: 7px; border-radius: 2px; background: var(--primary); box-shadow: 0 0 12px rgba(16, 185, 129, 0.7); }
+.cursor-ring { width: 34px; height: 34px; border-radius: 999px; border: 1.5px solid rgba(16, 185, 129, 0.55); background: transparent; }
+.cursor-ring.is-hover { width: 54px; height: 54px; border-color: var(--accent); background: rgba(234, 179, 8, 0.08); }
+.cursor-dot.is-hover { width: 5px; height: 5px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 10px rgba(234, 179, 8, 0.8); }
+.cursor-ring.is-down { width: 24px; height: 24px; border-color: var(--accent); background: rgba(234, 179, 8, 0.14); }
+.cursor-tag { z-index: 9994; padding: 3px 9px; border-radius: 999px; background: rgba(9, 9, 11, 0.88); border: 1px solid rgba(234, 179, 8, 0.4); color: #FAFAFA; font: 700 0.6rem system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0; transition: opacity 0.18s; }
+.cursor-tag.visible { opacity: 0.94; }
 
 body.cursor-fx-off .cursor-dot, body.cursor-fx-off .cursor-ring, body.cursor-fx-off .cursor-tag,
 body.cursor-fx-off .cursor-spotlight, body.cursor-fx-off #cursor-trail-canvas { opacity: 0 !important; visibility: hidden; }
@@ -365,9 +365,11 @@ svg.dash-svg { width: 100%; height: auto; display: block; }
 [data-theme="light"] .cursor-spotlight {
   background: radial-gradient(420px circle at var(--mx) var(--my), rgba(20, 83, 45, 0.07), rgba(180, 83, 9, 0.03) 40%, transparent 70%);
 }
-[data-theme="light"] .cursor-dot { background: #14532D; box-shadow: 0 0 10px rgba(20, 83, 45, 0.45); }
-[data-theme="light"] .cursor-ring { border-color: rgba(20, 83, 45, 0.45); background: rgba(20, 83, 45, 0.03); }
-[data-theme="light"] .cursor-tag { background: #FFFFFF; border-color: #D6D3D1; color: #14532D; }
+[data-theme="light"] .cursor-dot { background: #14532D; box-shadow: 0 0 8px rgba(20, 83, 45, 0.45); }
+[data-theme="light"] .cursor-ring { border-color: rgba(20, 83, 45, 0.5); background: transparent; }
+[data-theme="light"] .cursor-ring.is-hover { border-color: #B45309; background: rgba(180, 83, 9, 0.08); }
+[data-theme="light"] .cursor-dot.is-hover { background: #B45309; box-shadow: 0 0 8px rgba(180, 83, 9, 0.5); }
+[data-theme="light"] .cursor-tag { background: #1C1917; border-color: #14532D; color: #FAF9F6; }
 [data-theme="light"] .marquee-band { background: #F4F2EC; }
 [data-theme="light"] .marquee-band::before { background: linear-gradient(90deg, #F4F2EC, transparent); }
 [data-theme="light"] .marquee-band::after { background: linear-gradient(-90deg, #F4F2EC, transparent); }

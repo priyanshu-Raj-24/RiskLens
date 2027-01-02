@@ -4,7 +4,7 @@
   if (startOver) {
     startOver.addEventListener("click", () => {
       sessionStorage.clear();
-      window.location.href = "index.html";
+      window.location.href = "dashboard.html";
     });
   }
   const printBtn = document.getElementById("print-report");

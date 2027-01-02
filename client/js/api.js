@@ -303,7 +303,7 @@ function initGlobalTooltip() {
 }
 
 function applySavedTheme() {
-  const mode = localStorage.getItem("rl-theme") || "dark";
+  const mode = localStorage.getItem("rl-theme") || "light";
   document.documentElement.setAttribute("data-theme", mode === "light" ? "light" : "dark");
   const lbl = document.getElementById("rl-theme-label");
   if (lbl) lbl.textContent = mode === "light" ? "Carbon Dark" : "Warm Stone";
@@ -345,7 +345,7 @@ function initShell(activeFile) {
         </div>
         <div class="rl-topbar-chips">
           <button type="button" class="rl-theme-btn" id="rl-theme-btn" title="Switch Carbon &amp; Emerald / Warm Stone &amp; Forest">
-            <span id="rl-theme-label">${(localStorage.getItem("rl-theme") || "dark") === "light" ? "Carbon Dark" : "Warm Stone"}</span>
+            <span id="rl-theme-label">${(localStorage.getItem("rl-theme") || "light") === "light" ? "Carbon Dark" : "Warm Stone"}</span>
           </button>
           <span class="rl-chip"><span class="dot"></span>Offline Ready</span>
           <span class="rl-chip">NSE Saved Data</span>

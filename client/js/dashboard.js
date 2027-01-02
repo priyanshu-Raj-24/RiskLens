@@ -52,7 +52,7 @@
     if (meta) meta.setAttribute("content", isLight ? "#FAF9F6" : "#09090B");
     localStorage.setItem("rl-theme", isLight ? "light" : "dark");
   };
-  applyDashTheme(localStorage.getItem("rl-theme") || "dark");
+  applyDashTheme(localStorage.getItem("rl-theme") || "light");
   if (themeBtn) {
     themeBtn.addEventListener("click", () => {
       const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
@@ -83,7 +83,6 @@
   let ringX = mouseX;
   let ringY = mouseY;
   let hasMoved = false;
-  let particles = [];
   let cursorRaf = 0;
 
   if (fxEnabled) {
@@ -141,22 +140,11 @@
     });
   }
 
-  const spawnTrail = (x, y, dx, dy) => {
-    const speed = Math.hypot(dx, dy);
-    const count = Math.min(2, 1 + Math.floor(speed / 16));
-    for (let i = 0; i < count; i++) {
-      particles.push({
-        x: x + (Math.random() - 0.5) * 5,
-        y: y + (Math.random() - 0.5) * 5,
-        vx: -dx * 0.035 + (Math.random() - 0.5) * 0.9,
-        vy: -dy * 0.035 + (Math.random() - 0.5) * 0.9 - 0.3,
-        life: 1,
-        size: 1.5 + Math.random() * 2,
-        hue: Math.random() > 0.3 ? "#34D399" : "#EAB308",
-      });
-    }
-    if (particles.length > 56) particles.splice(0, particles.length - 56);
-  };
+  const ripples = [];
+  const ribbon = [];
+  let coreAngle = 45;
+
+  const isLightMode = () => document.documentElement.getAttribute("data-theme") === "light";
 
   if (isFinePointer) {
     document.addEventListener("pointermove", (e) => {
@@ -169,8 +157,11 @@
       if (fxEnabled) {
         document.documentElement.style.setProperty("--mx", `${mouseX}px`);
         document.documentElement.style.setProperty("--my", `${mouseY}px`);
-        if (dot) dot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%, -50%)`;
-        if (Math.hypot(dx, dy) > 2) spawnTrail(mouseX, mouseY, dx, dy);
+        if (Math.hypot(dx, dy) > 1.2) {
+          ribbon.push({ x: mouseX, y: mouseY, life: 1 });
+          if (ribbon.length > 22) ribbon.shift();
+        }
+        if (dot) dot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%, -50%) rotate(${coreAngle}deg)`;
         startCursorLoop();
       }
 
@@ -184,17 +175,29 @@
       if (fxEnabled) {
         const interactive = e.target?.closest?.("a, button, input, [data-cursor]");
         const labelEl = e.target?.closest?.("[data-cursor]");
+        coreAngle = interactive ? 0 : 45;
         ring?.classList.toggle("is-hover", Boolean(interactive));
         dot?.classList.toggle("is-hover", Boolean(interactive));
+        if (dot) dot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%, -50%) rotate(${coreAngle}deg)`;
         if (tag) {
-          tag.textContent = labelEl ? labelEl.getAttribute("data-cursor") : `${Math.round(mouseX)}·${Math.round(mouseY)}`;
-          tag.classList.add("visible");
+          if (labelEl) {
+            tag.textContent = labelEl.getAttribute("data-cursor");
+            tag.classList.add("visible");
+          } else {
+            tag.classList.remove("visible");
+          }
         }
       }
     }, { passive: true });
 
-    document.addEventListener("pointerdown", () => ring && ring.classList.add("is-down"), { passive: true });
-    document.addEventListener("pointerup", () => ring && ring.classList.remove("is-down"), { passive: true });
+    document.addEventListener("pointerdown", (e) => {
+      ring?.classList.add("is-down");
+      if (fxEnabled) {
+        ripples.push({ x: e.clientX, y: e.clientY, r: 8, life: 1 });
+        startCursorLoop();
+      }
+    }, { passive: true });
+    document.addEventListener("pointerup", () => ring?.classList.remove("is-down"), { passive: true });
   }
 
   function animateCursor() {
@@ -203,33 +206,58 @@
 
     const dx = mouseX - ringX;
     const dy = mouseY - ringY;
-    ringX += dx * 0.18;
-    ringY += dy * 0.18;
+    ringX += dx * 0.2;
+    ringY += dy * 0.2;
     if (ring) ring.style.transform = `translate3d(${ringX.toFixed(1)}px, ${ringY.toFixed(1)}px, 0) translate(-50%, -50%)`;
-    if (tag && hasMoved) tag.style.transform = `translate3d(${(ringX + 26).toFixed(1)}px, ${(ringY + 18).toFixed(1)}px, 0)`;
+    if (tag && hasMoved) tag.style.transform = `translate3d(${(ringX + 24).toFixed(1)}px, ${(ringY + 20).toFixed(1)}px, 0)`;
 
-    let active = Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25;
+    let active = Math.abs(dx) > 0.2 || Math.abs(dy) > 0.2;
+    const light = isLightMode();
+    const trailRGB = light ? "20, 83, 45" : "16, 185, 129";
+    const rippleRGB = light ? "180, 83, 9" : "234, 179, 8";
 
     if (trailCtx) {
       trailCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      if (particles.length) {
+
+      // Silky tapered ink ribbon trail
+      if (ribbon.length > 1) {
         active = true;
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const p = particles[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          p.life -= 0.04;
-          if (p.life <= 0) {
-            particles.splice(i, 1);
+        trailCtx.lineCap = "round";
+        trailCtx.lineJoin = "round";
+        for (let i = 1; i < ribbon.length; i++) {
+          const p0 = ribbon[i - 1];
+          const p1 = ribbon[i];
+          const frac = i / ribbon.length;
+          trailCtx.strokeStyle = `rgba(${trailRGB}, ${(frac * p1.life * (light ? 0.36 : 0.55)).toFixed(3)})`;
+          trailCtx.lineWidth = Math.max(0.6, frac * 3.2 * p1.life);
+          trailCtx.beginPath();
+          trailCtx.moveTo(p0.x, p0.y);
+          trailCtx.lineTo(p1.x, p1.y);
+          trailCtx.stroke();
+        }
+        for (let i = ribbon.length - 1; i >= 0; i--) {
+          ribbon[i].life -= 0.055;
+          if (ribbon[i].life <= 0) ribbon.splice(i, 1);
+        }
+      }
+
+      // Tactile expanding click ripples
+      if (ripples.length) {
+        active = true;
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += 2.2;
+          rp.life -= 0.045;
+          if (rp.life <= 0) {
+            ripples.splice(i, 1);
             continue;
           }
-          trailCtx.globalAlpha = p.life * 0.7;
-          trailCtx.fillStyle = p.hue;
+          trailCtx.strokeStyle = `rgba(${rippleRGB}, ${(rp.life * 0.65).toFixed(3)})`;
+          trailCtx.lineWidth = 1.6;
           trailCtx.beginPath();
-          trailCtx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
-          trailCtx.fill();
+          trailCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          trailCtx.stroke();
         }
-        trailCtx.globalAlpha = 1;
       }
     }
 
